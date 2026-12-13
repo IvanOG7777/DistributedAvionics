@@ -1,3 +1,39 @@
 //
 // Created by elder on 12/12/2026.
 //
+
+#include "../include/clock.h"
+
+Clock::Clock() {
+    start = std::chrono::steady_clock::now();
+    elapsed_time_milliseconds = {};
+    elapsed_time_microseconds = {};
+}
+
+void Clock::set_start() {
+    start = std::chrono::steady_clock::now();
+}
+
+void Clock::reset() {
+    start = std::chrono::steady_clock::now();
+    elapsed_time_microseconds = {};
+    elapsed_time_microseconds = {};
+}
+
+std::chrono::milliseconds Clock::get_elapsed_milliseconds() {
+    auto end = std::chrono::steady_clock::now();
+
+    auto elapsed_time = end - start;
+
+    auto microseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed_time);
+    return microseconds;
+}
+
+std::chrono::microseconds Clock::get_elapsed_microseconds() {
+    auto end = std::chrono::steady_clock::now();
+
+    auto elapsed_time = end - start;
+
+    auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(elapsed_time);
+    return microseconds;
+}
