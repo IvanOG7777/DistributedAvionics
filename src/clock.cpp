@@ -37,3 +37,7 @@ std::chrono::microseconds Clock::get_elapsed_microseconds() {
     auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(elapsed_time);
     return microseconds;
 }
+
+std::chrono::steady_clock::time_point Clock::get_start() {
+    return std::chrono::steady_clock::now();
+}

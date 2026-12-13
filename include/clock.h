@@ -20,4 +20,5 @@ public:
 
     std:: chrono::milliseconds get_elapsed_milliseconds();
     std:: chrono::microseconds get_elapsed_microseconds();
+    std:: chrono::steady_clock::time_point get_start();
 };
