@@ -5,10 +5,13 @@
 #include <iostream>
 #include <chrono>
 #include <thread>
+#include <vector>
 
 #include "../include/clock.h"
 
-int SIZE = 256;
+int SENSOR_SIZE = 256;
+int COMMUNICATION_SIZE = 256;
+int BATTERY_SIZE = 256;
 
 struct record_t {
     std:: vector<std::chrono::microseconds> release_times;
@@ -16,23 +19,25 @@ struct record_t {
     std:: vector<std::chrono::microseconds> end_times;
     std:: vector<std::chrono::microseconds> latencies;
     std:: vector<std::chrono::microseconds> execution_times;
+    std:: vector<std:: chrono::microseconds> deadline_misses;
     int total_executions = 0;
 
-    record_t () {
-        release_times.resize(SIZE);
-        start_times.resize(SIZE);
-        end_times.resize(SIZE);
-        latencies.resize(SIZE);
-        execution_times.resize(SIZE);
+    record_t (int size) {
+        release_times.resize(size);
+        start_times.resize(size);
+        end_times.resize(size);
+        latencies.resize(size);
+        execution_times.resize(size);
+        deadline_misses.resize(size);
     }
 
-    void resize_vectors() {
-        SIZE *= 2;
-        release_times.resize(SIZE);
-        start_times.resize(SIZE);
-        end_times.resize(SIZE);
-        latencies.resize(SIZE);
-        execution_times.resize(SIZE);
+    void resize_vectors(int size) {
+        release_times.resize(size);
+        start_times.resize(size);
+        end_times.resize(size);
+        latencies.resize(size);
+        execution_times.resize(size);
+        deadline_misses.resize(size);
     }
 };
 
@@ -51,9 +56,9 @@ void battery_task(std::chrono::microseconds start, int &count) {
 
 int main() {
     Clock clock;
-    record_t sensor_record;
-    record_t communication_record;
-    record_t battery_record;
+    record_t sensor_record(SENSOR_SIZE);
+    record_t communication_record(COMMUNICATION_SIZE);
+    record_t battery_record(BATTERY_SIZE);
 
     int sensor_count = 0;
     int communication_count = 0;
@@ -68,17 +73,24 @@ int main() {
         // check time against period release
         if (clock.get_elapsed_microseconds().count() >= sensor_period.count()) {
 
+            if (sensor_count == SENSOR_SIZE) {
+                SENSOR_SIZE *= 2;
+                sensor_record.resize_vectors(SENSOR_SIZE);
+            }
+
             auto start = clock.get_elapsed_microseconds();
             sensor_task(start, sensor_count); // launch task;
             auto end = clock.get_elapsed_microseconds();
 
             auto duration = end - start; // elapsed time
-
-            if (sensor_count == SIZE) {
-                sensor_record.resize_vectors();
-            }
-
             auto latency = start - sensor_period;
+            auto deadline = std::chrono::microseconds(sensor_period.count() + 10000);
+
+            if (end > deadline) {
+                sensor_record.deadline_misses[sensor_count] = end - deadline;
+            } else {
+                sensor_record.deadline_misses[sensor_count] = std::chrono::microseconds(0);
+            }
 
             // Push values to respective arrays
             sensor_record.release_times[sensor_count] = (sensor_period);
@@ -96,20 +108,27 @@ int main() {
 
         if (clock.get_elapsed_microseconds().count() >= communication_period.count()) {
 
+            if (communication_count == COMMUNICATION_SIZE) {
+                COMMUNICATION_SIZE *= 2;
+                communication_record.resize_vectors(COMMUNICATION_SIZE);
+            }
+
             auto start = clock.get_elapsed_microseconds();
             communication_task(start, communication_count); // launch task;
             auto end = clock.get_elapsed_microseconds();
 
             auto duration = end - start; // elapsed time
+            auto latency = start - communication_period;
+            auto deadline = std:: chrono::microseconds(communication_period.count() + 50000);
 
-            if (communication_count == SIZE) {
-                communication_record.resize_vectors();
+            if (end > deadline) {
+                communication_record.deadline_misses[communication_count] = end - deadline;
+            } else {
+                communication_record.deadline_misses[communication_count] = std::chrono::microseconds(0);
             }
 
-            auto latency = start - communication_period;
-
             // Push values to respective arrays
-            communication_record.release_times[communication_count] = (sensor_period);
+            communication_record.release_times[communication_count] = (communication_period);
             communication_record.start_times[communication_count] = (start);
             communication_record.end_times[communication_count] = (end);
             communication_record.latencies[communication_count] = latency;
@@ -124,24 +143,31 @@ int main() {
 
         if (clock.get_elapsed_microseconds().count() >= battery_period.count()) {
 
+            if (battery_count == BATTERY_SIZE) {
+                BATTERY_SIZE *= 2;
+                battery_record.resize_vectors(BATTERY_SIZE);
+            }
+
             auto start = clock.get_elapsed_microseconds();
             battery_task(start, battery_count); // launch task;
             auto end = clock.get_elapsed_microseconds();
 
             auto duration = end - start; // elapsed time
+            auto latency = start - battery_period;
+            auto deadline = std:: chrono::microseconds(battery_period.count() + 50000);
 
-            if (battery_count == SIZE) {
-                communication_record.resize_vectors();
+            if (end > deadline) {
+                battery_record.deadline_misses[battery_count] = end - deadline;
+            } else {
+                battery_record.deadline_misses[battery_count] = std::chrono::microseconds(0);
             }
 
-            auto latency = start - battery_period;
-
             // Push values to respective arrays
-            battery_record.release_times[communication_count] = (sensor_period);
-            battery_record.start_times[communication_count] = (start);
-            battery_record.end_times[communication_count] = (end);
-            battery_record.latencies[communication_count] = latency;
-            battery_record.execution_times[communication_count] = (duration);
+            battery_record.release_times[battery_count] = (battery_period);
+            battery_record.start_times[battery_count] = (start);
+            battery_record.end_times[battery_count] = (end);
+            battery_record.latencies[battery_count] = latency;
+            battery_record.execution_times[battery_count] = (duration);
             battery_record.total_executions++;
 
             // add and store to next period release
@@ -161,11 +187,19 @@ int main() {
     auto battery_average_latency = std:: chrono::microseconds(0);
     auto battery_max_latency = std:: chrono::microseconds(0);
 
+    int sensor_deadline_miss = 0;
+    int communication_deadline_miss = 0;
+    int battery_deadline_miss = 0;
+
     for (int i = 0; i < sensor_count; i++) {
         if (sensor_record.latencies[i] >= sensor_max_latency) {
             sensor_max_latency = sensor_record.latencies[i];
         }
         sensor_average_latency += sensor_record.latencies[i];
+
+        if (sensor_record.deadline_misses[i] > std::chrono::microseconds(0)) {
+            sensor_deadline_miss++;
+        }
     }
 
     for (int i = 0; i < communication_count; i++) {
@@ -173,6 +207,10 @@ int main() {
             communication_max_latency = communication_record.latencies[i];
         }
         communication_average_latency += communication_record.latencies[i];
+
+        if (communication_record.deadline_misses[i] > std::chrono::microseconds(0)) {
+            communication_deadline_miss++;
+        }
     }
 
     for (int i = 0; i < battery_count; i++) {
@@ -180,6 +218,10 @@ int main() {
             battery_max_latency = battery_record.latencies[i];
         }
         battery_average_latency += battery_record.latencies[i];
+
+        if (battery_record.deadline_misses[i] > std::chrono::microseconds(0)) {
+            battery_deadline_miss++;
+        }
     }
 
     sensor_average_latency /= sensor_count;
@@ -190,17 +232,23 @@ int main() {
     std:: cout << "Sensor executions: " << sensor_record.total_executions << std:: endl;
     std:: cout << "Sensor Average latency:" << sensor_average_latency << std:: endl;
     std:: cout << "Sensor Max Latency: " << sensor_max_latency << std:: endl;
+    std:: cout << "Sensor Misses: " << sensor_deadline_miss << std:: endl;
+    std:: cout << "Sensor Miss rate: " << (static_cast<float>(sensor_deadline_miss) / static_cast<float>(sensor_count)) * 100.0f << std:: endl;
     std:: cout << std:: endl;
 
     std:: cout << "Communication Details" << std:: endl;
     std:: cout << "Communication executions: " << communication_record.total_executions << std:: endl;
     std:: cout << "Communication Average latency:" << communication_average_latency << std:: endl;
     std:: cout << "Communication Max Latency: " << communication_max_latency << std:: endl;
+    std:: cout << "Communication Misses: " << communication_deadline_miss << std:: endl;
+    std:: cout << "Sensor Miss rate: " << (static_cast<float>(communication_deadline_miss) / static_cast<float>(communication_count)) * 100.0f << std:: endl;
     std:: cout << std:: endl;
 
     std:: cout << "Battery Details" << std:: endl;
     std:: cout << "Battery executions: " << battery_record.total_executions << std:: endl;
     std:: cout << "Battery Average latency:" << battery_average_latency << std:: endl;
     std:: cout << "Battery Max Latency: " << battery_max_latency << std:: endl;
+    std:: cout << "Battery Misses: " << battery_deadline_miss << std:: endl;
+    std:: cout << "Sensor Miss rate: " << (static_cast<float>(battery_deadline_miss) / static_cast<float>(battery_count)) * 100.0f << std:: endl;
 
 }
