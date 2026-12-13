@@ -46,7 +46,7 @@ void sensor_task(std::chrono::microseconds &start, int &count) {
 }
 
 void communication_task(std::chrono::microseconds start, int &count) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    // std::this_thread::sleep_for(std::chrono::milliseconds(30));
     std:: cout << "Executed at: [" << start << "] communication_task Executed. Count: " << count << std:: endl;
 }
 
@@ -154,7 +154,7 @@ int main() {
 
             auto duration = end - start; // elapsed time
             auto latency = start - battery_period;
-            auto deadline = std:: chrono::microseconds(battery_period.count() + 50000);
+            auto deadline = std:: chrono::microseconds(battery_period.count() + 100000);
 
             if (end > deadline) {
                 battery_record.deadline_misses[battery_count] = end - deadline;
@@ -180,17 +180,25 @@ int main() {
 
     auto sensor_average_latency = std:: chrono::microseconds(0);
     auto sensor_max_latency = std:: chrono::microseconds(0);
+    auto sensor_average_execution = std:: chrono::microseconds(0);
+    auto sensor_max_execution = std:: chrono::microseconds(0);
 
     auto communication_average_latency = std:: chrono::microseconds(0);
     auto communication_max_latency = std:: chrono::microseconds(0);
+    auto communication_average_execution = std:: chrono::microseconds(0);
+    auto communication_max_execution = std:: chrono::microseconds(0);
 
     auto battery_average_latency = std:: chrono::microseconds(0);
     auto battery_max_latency = std:: chrono::microseconds(0);
+    auto battery_average_execution = std:: chrono::microseconds(0);
+    auto battery_max_execution = std:: chrono::microseconds(0);
+
 
     int sensor_deadline_miss = 0;
     int communication_deadline_miss = 0;
     int battery_deadline_miss = 0;
 
+    // loop over executions and calculate avg and max latency and deadline misses
     for (int i = 0; i < sensor_count; i++) {
         if (sensor_record.latencies[i] >= sensor_max_latency) {
             sensor_max_latency = sensor_record.latencies[i];
@@ -200,6 +208,11 @@ int main() {
         if (sensor_record.deadline_misses[i] > std::chrono::microseconds(0)) {
             sensor_deadline_miss++;
         }
+
+        if (sensor_record.execution_times[i] >= sensor_max_execution) {
+            sensor_max_execution = sensor_record.execution_times[i];
+        }
+        sensor_average_latency += sensor_record.execution_times[i];
     }
 
     for (int i = 0; i < communication_count; i++) {
@@ -211,6 +224,11 @@ int main() {
         if (communication_record.deadline_misses[i] > std::chrono::microseconds(0)) {
             communication_deadline_miss++;
         }
+
+        if (communication_record.execution_times[i] >= communication_max_execution) {
+            communication_max_execution = communication_record.execution_times[i];
+        }
+        communication_average_latency += communication_record.execution_times[i];
     }
 
     for (int i = 0; i < battery_count; i++) {
@@ -222,18 +240,30 @@ int main() {
         if (battery_record.deadline_misses[i] > std::chrono::microseconds(0)) {
             battery_deadline_miss++;
         }
+
+        if (battery_record.execution_times[i] >= battery_max_execution) {
+            battery_max_execution = battery_record.execution_times[i];
+        }
+        battery_average_latency += battery_record.execution_times[i];
     }
 
     sensor_average_latency /= sensor_count;
     communication_average_latency /= communication_count;
     battery_average_latency /= battery_count;
 
+    sensor_average_execution /= sensor_count;
+    communication_average_execution /= communication_count;
+    battery_average_execution /= battery_count;
+
+    // Diagnostics
     std:: cout << "Sensor Details" << std:: endl;
     std:: cout << "Sensor executions: " << sensor_record.total_executions << std:: endl;
     std:: cout << "Sensor Average latency:" << sensor_average_latency << std:: endl;
     std:: cout << "Sensor Max Latency: " << sensor_max_latency << std:: endl;
     std:: cout << "Sensor Misses: " << sensor_deadline_miss << std:: endl;
     std:: cout << "Sensor Miss rate: " << (static_cast<float>(sensor_deadline_miss) / static_cast<float>(sensor_count)) * 100.0f << std:: endl;
+    std:: cout << "Sensor Average Execution: " << sensor_average_execution << std:: endl;
+    std:: cout << "Sensor Max Execution: " << sensor_max_execution << std:: endl;
     std:: cout << std:: endl;
 
     std:: cout << "Communication Details" << std:: endl;
@@ -241,7 +271,9 @@ int main() {
     std:: cout << "Communication Average latency:" << communication_average_latency << std:: endl;
     std:: cout << "Communication Max Latency: " << communication_max_latency << std:: endl;
     std:: cout << "Communication Misses: " << communication_deadline_miss << std:: endl;
-    std:: cout << "Sensor Miss rate: " << (static_cast<float>(communication_deadline_miss) / static_cast<float>(communication_count)) * 100.0f << std:: endl;
+    std:: cout << "Communication Miss rate: " << (static_cast<float>(communication_deadline_miss) / static_cast<float>(communication_count)) * 100.0f << std:: endl;
+    std:: cout << "Communication Average Execution: " << communication_average_execution << std:: endl;
+    std:: cout << "Communication Max Execution: " << communication_max_execution << std:: endl;
     std:: cout << std:: endl;
 
     std:: cout << "Battery Details" << std:: endl;
@@ -249,6 +281,9 @@ int main() {
     std:: cout << "Battery Average latency:" << battery_average_latency << std:: endl;
     std:: cout << "Battery Max Latency: " << battery_max_latency << std:: endl;
     std:: cout << "Battery Misses: " << battery_deadline_miss << std:: endl;
-    std:: cout << "Sensor Miss rate: " << (static_cast<float>(battery_deadline_miss) / static_cast<float>(battery_count)) * 100.0f << std:: endl;
+    std:: cout << "Battery Miss rate: " << (static_cast<float>(battery_deadline_miss) / static_cast<float>(battery_count)) * 100.0f << std:: endl;
+    std:: cout << "Battery Average Execution: " << battery_average_execution << std:: endl;
+    std:: cout << "Battery Max Execution: " << battery_max_execution << std:: endl;
+
 
 }

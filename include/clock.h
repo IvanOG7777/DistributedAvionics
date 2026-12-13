@@ -23,7 +23,5 @@ public:
 
     std:: chrono::milliseconds get_execution_end_time(std:: chrono::steady_clock::time_point passed_start);
 
-    std:: chrono::milliseconds get_execution_length(std:: chrono::steady_clock::time_point end);
-
     std:: chrono::steady_clock::time_point get_start();
 };
