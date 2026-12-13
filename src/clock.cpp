@@ -25,8 +25,8 @@ std::chrono::milliseconds Clock::get_elapsed_milliseconds() {
 
     auto elapsed_time = end - start;
 
-    auto microseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed_time);
-    return microseconds;
+    auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed_time);
+    return milliseconds;
 }
 
 std::chrono::microseconds Clock::get_elapsed_microseconds() {
@@ -36,6 +36,16 @@ std::chrono::microseconds Clock::get_elapsed_microseconds() {
 
     auto microseconds = std::chrono::duration_cast<std::chrono::microseconds>(elapsed_time);
     return microseconds;
+}
+
+std::chrono::milliseconds Clock::get_execution_end_time(std:: chrono::steady_clock::time_point passed_start) {
+    auto end = std:: chrono::steady_clock::now();
+
+    auto elapsed_time = end - passed_start;
+
+    auto milliseconds = std:: chrono::duration_cast<std::chrono::milliseconds>(elapsed_time);
+
+    return milliseconds;
 }
 
 std::chrono::steady_clock::time_point Clock::get_start() {

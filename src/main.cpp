@@ -4,38 +4,48 @@
 
 #include <iostream>
 #include <chrono>
+#include <thread>
 
 #include "../include/clock.h"
 
 int SIZE = 256;
 
 struct record_t {
-    std:: vector<std::chrono::milliseconds> release_times;
-    std:: vector<std::chrono::milliseconds> start_times;
-    std:: vector<std::chrono::milliseconds> end_times;
-    std:: vector<std::chrono::milliseconds> latencies;
-    std:: vector<std::chrono::milliseconds> execution_times;
-    int period = 0;
+    std:: vector<std::chrono::microseconds> release_times;
+    std:: vector<std::chrono::microseconds> start_times;
+    std:: vector<std::chrono::microseconds> end_times;
+    std:: vector<std::chrono::microseconds> latencies;
+    std:: vector<std::chrono::microseconds> execution_times;
+    int total_executions = 0;
 
     record_t () {
-        release_times.reserve(SIZE);
-        start_times.reserve(SIZE);
-        end_times.reserve(SIZE);
-        latencies.reserve(SIZE);
-        execution_times.reserve(SIZE);
+        release_times.resize(SIZE);
+        start_times.resize(SIZE);
+        end_times.resize(SIZE);
+        latencies.resize(SIZE);
+        execution_times.resize(SIZE);
+    }
+
+    void resize_vectors() {
+        SIZE *= 2;
+        release_times.resize(SIZE);
+        start_times.resize(SIZE);
+        end_times.resize(SIZE);
+        latencies.resize(SIZE);
+        execution_times.resize(SIZE);
     }
 };
 
-void sensor_task(int &count, std::chrono::milliseconds &executed) {
-    std:: cout << "Executed at: [" << executed.count() << "] sensor_task Executed. Count: " << count++ << std:: endl;
+void sensor_task(std::chrono::microseconds &start, int &count) {
+    std:: cout << "Executed at: [" << start << "] sensor_task Executed. Count: " << count << std:: endl;
 }
 
-void communication_task(int &count, std::chrono::milliseconds &executed) {
-    std:: cout << "Executed at: [" << executed.count() << "] communication_task Executed. Count: " << count++ << std:: endl;
+void communication_task(int &count, std::chrono::milliseconds executed) {
+    std:: cout << "Executed at: [" << executed.count() << "] communication_task Executed. Count: " << count << std:: endl;
 }
 
-void battery_task(int &count, std::chrono::milliseconds &executed) {
-    std:: cout << "Executed at: [" << executed.count() << "] battery_task Executed. Count: " << count++ << std:: endl;
+void battery_task(int &count, std::chrono::milliseconds executed) {
+    std:: cout << "Executed at: [" << executed.count() << "] battery_task Executed. Count: " << count << std:: endl;
 }
 
 int main() {
@@ -44,44 +54,81 @@ int main() {
     record_t communication_record;
     record_t battery_record;
 
-    int start = 100;
-
     int sensor_count = 0;
     int communication_count = 0;
     int battery_count = 0;
 
-    int sensor_period = 10;
+    auto sensor_period = std::chrono::microseconds(100000);
     int communication_period = 50;
     int battery_period = 100;
 
-    std::chrono::milliseconds sensor_execution(sensor_period);
-    std::chrono::milliseconds communication_execution(communication_period);
-    std::chrono::milliseconds battery_execution(battery_period);
-
     while (clock.get_elapsed_milliseconds().count() <= 5000) {
-        auto current_ms = clock.get_elapsed_milliseconds();
 
-        if (current_ms.count() >= sensor_execution.count()) {
-            sensor_task(sensor_count, current_ms);
-            sensor_period += 10;
-            sensor_execution = std::chrono::milliseconds(sensor_period);
+        // check time against period release
+        if (clock.get_elapsed_microseconds().count() >= sensor_period.count()) {
+
+            auto start = clock.get_elapsed_microseconds();
+            sensor_task(start, sensor_count); // launch task;
+            auto end = clock.get_elapsed_microseconds();
+
+            auto duration = end - start; // elapsed time
+
+            if (sensor_count == SIZE) {
+                sensor_record.resize_vectors();
+            }
+
+            auto latency = start - sensor_period;
+
+
+
+            // Push values to respective arrays
+            sensor_record.release_times[sensor_count] = (sensor_period);
+            sensor_record.start_times[sensor_count] = (start);
+            sensor_record.end_times[sensor_count] = (end);
+            sensor_record.latencies[sensor_count] = latency;
+            sensor_record.execution_times[sensor_count] = (duration);
+            sensor_record.total_executions++;
+
+            // add and store to next period release
+            sensor_period = std:: chrono::microseconds(sensor_period.count() + 100000);
+
+            sensor_count++;
         }
 
-        if (current_ms.count() >= communication_execution.count()) {
-            communication_task(communication_count, current_ms);
-            communication_period += 50;
-            communication_execution = std::chrono::milliseconds(communication_period);
-        }
-
-        if (current_ms.count() >= battery_execution.count()) {
-            battery_task(battery_count, current_ms);
-            battery_period += 100;
-            battery_execution = std::chrono::milliseconds(battery_period);
-        }
+        // if (clock.get_elapsed_milliseconds().count() >= communication_execution.count()) {
+        //     communication_task(communication_count, clock.get_execution_start_time());
+        //     communication_period += 50;
+        //     communication_execution = std::chrono::milliseconds(communication_period);
+        // }
+        //
+        // if (clock.get_elapsed_milliseconds().count() >= battery_execution.count()) {
+        //     battery_task(battery_count, clock.get_execution_start_time());
+        //     battery_period += 100;
+        //     battery_execution = std::chrono::milliseconds(battery_period);
+        // }
     }
 
-    std:: cout << "Final counts" << std:: endl;
-    std:: cout << "Sensor: " << sensor_count << std:: endl;
-    std:: cout << "Communication: " << communication_count << std:: endl;
-    std:: cout << "Battery: " << battery_count << std:: endl;
+    auto average_latency = std:: chrono::microseconds(0);
+    auto max_latency = std:: chrono::microseconds(0);
+
+    std:: cout << std:: endl;
+    std:: cout << "Sensor record details:" << std:: endl;
+    for (int i = 0; i < sensor_count; i++) {
+        std:: cout << "Scheduled Release: " << sensor_record.release_times[i] << std:: endl;
+        std:: cout << "Start Time: " << sensor_record.start_times[i] << std:: endl;
+        std:: cout << "End Time: " << sensor_record.end_times[i] << std:: endl;
+        std:: cout << "Latency: " << sensor_record.latencies[i] << std:: endl;
+        std:: cout << "Execution Time: " << sensor_record.execution_times[i] << std:: endl;
+        if (sensor_record.latencies[i] >= max_latency) {
+            max_latency = sensor_record.latencies[i];
+        }
+        average_latency += sensor_record.latencies[i];
+        std:: cout << std:: endl;
+    }
+    std:: cout << std:: endl;
+    std:: cout << "Total Executions for sensor: " << sensor_record.total_executions << std:: endl;
+    std:: cout << "Max Latency: " << max_latency << std:: endl;
+    average_latency /= sensor_count;
+    std:: cout << "Average Latency: " << average_latency << std:: endl;
+
 }
