@@ -10,6 +10,21 @@
 
 class Scheduler {
 private:
+    int total_tasks;
     Clock clock;
-    std::vector<task_t> tasks;
+    std::vector<task_t *> tasks;
+
+public:
+
+    Scheduler(int task_count);
+
+    void register_task(task_t &task, void (*function_pointer)());
+
+    void run_task();
+
+    task_t &find_ready();
+
+    void update_task(task_t &task);
+
+    void generate_report(task_t &task);
 };
