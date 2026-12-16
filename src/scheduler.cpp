@@ -34,14 +34,15 @@ void Scheduler::execute_task() {
     task_t *task = find_ready(); // find task
 
     if (task == nullptr) return;
+    if (task->task_id < 0) return;
 
     std::chrono::microseconds start = clock.get_elapsed_microseconds();
     task->func_pointer_c_style(); // call its function
     std::chrono::microseconds end = clock.get_elapsed_microseconds();
 
 
-    std:: chrono::microseconds response_time = end - start;
-    std:: chrono::microseconds execution_time = end - start; // TODO change to real cpu work time, for now this is ok
+    std:: chrono::microseconds response_time = end - task->release;
+    std:: chrono::microseconds execution_time = end - start; // TODO change to real cpu work time in case function is in waiting state, for now this is ok
     std:: chrono::microseconds latency = start - task->release;
 
     task->record.release_times.emplace_back(task->release);
@@ -57,6 +58,7 @@ void Scheduler::execute_task() {
     } else {
         task->record.deadline_misses.emplace_back(std:: chrono::microseconds(0));
     }
+    task->total_executions++;
 
     update_task(task); // update variables
 }

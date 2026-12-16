@@ -25,8 +25,8 @@ int main() {
 
     sensor.task_name = "sensor";
     sensor.task_id = 101;
-    sensor.period = std::chrono::microseconds(10000);
-    sensor.relative_deadline = std::chrono::microseconds(10000);
+    sensor.period = std::chrono::microseconds(100);
+
     sensor.priority = 1;
 
     communication.task_name = "communication";

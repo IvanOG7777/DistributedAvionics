@@ -31,6 +31,7 @@ struct record_t {
         start_times.reserve(size);
         end_times.reserve(size);
         latencies.reserve(size);
+        response_times.reserve(size);
         execution_times.reserve(size);
         deadline_misses.reserve(size);
     }
@@ -48,5 +49,37 @@ struct task_t {
     record_t record;
     void (*func_pointer_c_style)(); // pointer to function that takes nothing and return nothing
     std:: function<void()> functional_function_pointer;
+
+    task_t() {
+        task_id = -1;
+        total_executions = 0;
+        priority = -1;
+        task_name = "";
+        period = std::chrono::microseconds(0);
+        relative_deadline = std::chrono::microseconds(0);
+        absolute_deadline = std::chrono::microseconds(0);
+        release = std::chrono::microseconds(0);
+        record = {};
+        func_pointer_c_style = nullptr;
+        functional_function_pointer = nullptr;
+    }
+
+    task_t(int passed_id, const char *passed_name, int passed_priority,
+        std:: chrono::microseconds passed_period,
+        std:: chrono::microseconds passed_relative_deadline,
+        std::chrono::microseconds passed_release,
+        void (*passed_function_pointer)()
+        ) {
+
+        task_id = passed_id;
+        task_name = passed_name;
+        priority = passed_priority;
+        period = passed_period;
+        relative_deadline = passed_relative_deadline;
+        release = passed_release;
+        func_pointer_c_style = passed_function_pointer;
+        absolute_deadline = release + relative_deadline;
+        total_executions = 0;
+    }
 
 };
