@@ -10,3 +10,10 @@ add_executable(main
         src/clock.cpp
         src/main.cpp
 )
+
+add_executable(mod2_1
+        include/task.h
+        include/scheduler.h
+
+        src/mod2_1.cpp
+)
