@@ -20,11 +20,13 @@ public:
 
     void register_task(task_t &task, void (*function_pointer)());
 
-    void run_task();
+    void run(std:: chrono::microseconds run_time);
 
-    task_t &find_ready();
+    void execute_task();
 
-    void update_task(task_t &task);
+    task_t *find_ready();
+
+    void update_task(task_t *task);
 
     void generate_report(task_t &task);
 };

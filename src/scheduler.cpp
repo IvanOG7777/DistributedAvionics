@@ -21,22 +21,62 @@ void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
     tasks.emplace_back(&task);
 }
 
-void Scheduler::run_task() {
-    task_t& task = find_ready();
-
-    task.func_pointer_c_style();
+// Runs scheduler for given amount of time
+void Scheduler::run(std::chrono::microseconds run_time) {
+    clock.reset();
+    while (clock.get_elapsed_microseconds() < run_time) {
+        execute_task();
+    }
 }
 
-void Scheduler::update_task(task_t& task) {
+// Gets ready task and executes its function
+void Scheduler::execute_task() {
+    task_t *task = find_ready(); // find task
+
+    if (task == nullptr) return;
+
+    std::chrono::microseconds start = clock.get_elapsed_microseconds();
+    task->func_pointer_c_style(); // call its function
+    std::chrono::microseconds end = clock.get_elapsed_microseconds();
+
+
+    std:: chrono::microseconds response_time = end - start;
+    std:: chrono::microseconds execution_time = end - start; // TODO change to real cpu work time, for now this is ok
+    std:: chrono::microseconds latency = start - task->release;
+
+    task->record.release_times.emplace_back(task->release);
+    task->record.start_times.emplace_back(start);
+    task->record.end_times.emplace_back(end);
+    task->record.latencies.emplace_back(latency);
+    task->record.response_times.emplace_back(response_time);
+    task->record.execution_times.emplace_back(execution_time);
+
+    if (end > task->absolute_deadline) {
+        std:: chrono::microseconds overdue = end - task->absolute_deadline;
+        task->record.deadline_misses.emplace_back(overdue);
+    } else {
+        task->record.deadline_misses.emplace_back(std:: chrono::microseconds(0));
+    }
+
+    update_task(task); // update variables
 }
 
+// Updates tasks times after execution
+void Scheduler::update_task(task_t *task) {
+    task->release += task->period;
+    task->absolute_deadline = task->release + task->relative_deadline;
+}
 
-task_t& Scheduler::find_ready() {
+// Find a ready task in tasks vector, returns nullptr if none are ready
+task_t* Scheduler::find_ready() {
+    auto now = clock.get_elapsed_microseconds();
     for (size_t i = 0; i < tasks.size(); i++) {
-        if (clock.get_elapsed_microseconds() >= tasks[i]->next_release) {
-            return *tasks[i];
+        if (now >= tasks[i]->release) {
+            return tasks[i];
         }
     }
+
+    return nullptr;
 }
 
 
@@ -45,7 +85,7 @@ void Scheduler::generate_report(task_t& task) {
     std::cout << "Name: " << task.task_name << std::endl;
     std::cout << "Period: " << task.period << std::endl;
     std::cout << "Relative Deadline: " << task.relative_deadline << std::endl;
-    std::cout << "Next Releasee: " << task.next_release << std::endl;
+    std::cout << "Release Time: " << task.release << std::endl;
     std::cout << "Total Executions: " << task.total_executions << std::endl;
     std::cout << std::endl;
 }
