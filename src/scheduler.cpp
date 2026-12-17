@@ -83,11 +83,46 @@ task_t* Scheduler::find_ready() {
 
 
 void Scheduler::generate_report(task_t& task) {
+
+
+    std:: chrono::microseconds average_latency = std::chrono::microseconds(0);
+    std:: chrono::microseconds max_latency = std::chrono::microseconds(0);
+    std:: chrono::microseconds average_execution = std::chrono::microseconds(0);
+    std:: chrono::microseconds max_execution = std::chrono::microseconds(0);
+    std:: chrono::microseconds average_deadline_miss = std::chrono::microseconds(0);
+    std:: chrono::microseconds max_deadline_miss = std::chrono::microseconds(0);
+
+    for (int i = 0; i < task.total_executions; i++) {
+        if (task.record.deadline_misses[i] >= max_deadline_miss) {
+            max_deadline_miss = task.record.deadline_misses[i];
+        }
+        if (task.record.latencies[i] >= max_latency) {
+            max_latency = task.record.latencies[i];
+        }
+        if (task.record.execution_times[i] >= max_execution) {
+            max_execution = task.record.execution_times[i];
+        }
+
+        average_latency += task.record.latencies[i];
+        average_execution += task.record.execution_times[i];
+        average_deadline_miss += task.record.deadline_misses[i];
+    }
+
+    average_latency /= task.total_executions;
+    average_execution /= task.total_executions;
+    average_deadline_miss /= task.total_executions;
+
     std::cout << "Id: " << task.task_id << std::endl;
     std::cout << "Name: " << task.task_name << std::endl;
     std::cout << "Period: " << task.period << std::endl;
     std::cout << "Relative Deadline: " << task.relative_deadline << std::endl;
     std::cout << "Release Time: " << task.release << std::endl;
     std::cout << "Total Executions: " << task.total_executions << std::endl;
+    std:: cout << "Max Latency: " << max_latency << std:: endl;
+    std:: cout << "Max Execution: " << max_execution << std:: endl;
+    std:: cout << "Max Deadline: " << max_deadline_miss << std:: endl;
+    std:: cout << "Average Latency: " << average_latency << std:: endl;
+    std:: cout << "Average Execution: " << average_execution << std:: endl;
+    std:: cout << "Average Deadline: " << average_deadline_miss;
     std::cout << std::endl;
 }

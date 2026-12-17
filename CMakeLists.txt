@@ -12,8 +12,12 @@ add_executable(main
 )
 
 add_executable(mod2_1
+        include/clock.h
         include/task.h
         include/scheduler.h
 
+
+        src/clock.cpp
+        src/scheduler.cpp
         src/mod2_1.cpp
 )

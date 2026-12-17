@@ -41,6 +41,7 @@ struct task_t {
     int task_id;
     int total_executions;
     int priority;
+    int deadline_misses;
     const char *task_name;
     std:: chrono::microseconds period;
     std:: chrono::microseconds relative_deadline;
@@ -62,24 +63,28 @@ struct task_t {
         record = {};
         func_pointer_c_style = nullptr;
         functional_function_pointer = nullptr;
+        deadline_misses = 0;
     }
 
-    task_t(int passed_id, const char *passed_name, int passed_priority,
+    task_t(
+        int passed_id,
+        const char *passed_name,
+        int passed_priority,
         std:: chrono::microseconds passed_period,
         std:: chrono::microseconds passed_relative_deadline,
-        std::chrono::microseconds passed_release,
-        void (*passed_function_pointer)()
+        std::chrono::microseconds passed_release
         ) {
-
         task_id = passed_id;
         task_name = passed_name;
         priority = passed_priority;
         period = passed_period;
+        deadline_misses = 0;
         relative_deadline = passed_relative_deadline;
         release = passed_release;
-        func_pointer_c_style = passed_function_pointer;
         absolute_deadline = release + relative_deadline;
         total_executions = 0;
+        func_pointer_c_style = nullptr;
+        functional_function_pointer = nullptr;
     }
 
 };

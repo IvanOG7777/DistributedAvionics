@@ -3,6 +3,8 @@
 //
 
 #include <iostream>
+
+#include "../include/scheduler.h"
 #include "../include/task.h"
 
 
@@ -19,42 +21,22 @@ void battery_task() {
 
 int main() {
 
-    task_t sensor;
-    task_t communication;
-    task_t battery;
+    Scheduler scheduler(1);
 
-    sensor.task_name = "sensor";
-    sensor.task_id = 101;
-    sensor.period = std::chrono::microseconds(100);
+    task_t sensor(
+        1,
+        "sensor",
+        1,
+        std::chrono::microseconds(10),
+        std::chrono::microseconds(5),
+        std::chrono::microseconds(0)
+        );
 
-    sensor.priority = 1;
+    scheduler.register_task(sensor, sensor_task);
 
-    communication.task_name = "communication";
-    communication.task_id = 102;
-    communication.period = std::chrono::microseconds(50000);
-    communication.relative_deadline = std::chrono::microseconds(50000);
-    communication.priority = 2;
+    scheduler.run(std:: chrono::milliseconds(5));
 
-    battery.task_name = "battery";
-    battery.task_id = 103;
-    battery.period = std::chrono::microseconds(100000);
-    battery.relative_deadline = std::chrono::microseconds(100000);
-    battery.priority = 2;
-
-
-    sensor.functional_function_pointer = sensor_task;
-    sensor.func_pointer_c_style = sensor_task;
-
-    communication.functional_function_pointer = communication_task;
-    battery.functional_function_pointer = battery_task;
-
-    sensor.functional_function_pointer();
-    sensor.func_pointer_c_style();
-
-    communication.functional_function_pointer();
-    battery.functional_function_pointer();
-
-
+    scheduler.generate_report(sensor);
 
 
     return 0;
