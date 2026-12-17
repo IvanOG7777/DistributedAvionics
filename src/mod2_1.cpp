@@ -9,6 +9,9 @@
 
 
 void sensor_task() {
+    Clock clock;
+    clock.reset();
+    while (clock.get_elapsed_microseconds() < std::chrono::microseconds(9700)){}
     std:: cout << "Sensor task executed" << std:: endl;
 }
 

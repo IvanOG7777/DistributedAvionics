@@ -14,9 +14,13 @@ Scheduler::Scheduler(int task_count) {
 
 // Registers task to the scheduler, pass in task and its function pointer
 void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
-    if (tasks.size() >= total_tasks) {
-        total_tasks *= 2;
-        tasks.reserve(total_tasks);
+    if (function_pointer == nullptr) {
+        std:: cerr << "Bad function pointer for task: " << task.task_name << std:: endl;
+        return;
+    }
+    if (task.task_id < 0) {
+        std:: cerr << "Task id < 0 for task: " << task.task_name << std:: endl;
+        return;
     }
     task.func_pointer_c_style = function_pointer;
     tasks.emplace_back(&task);
