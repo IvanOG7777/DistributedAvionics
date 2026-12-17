@@ -12,6 +12,7 @@ Scheduler::Scheduler(int task_count) {
     tasks.reserve(task_count);
 }
 
+// Registers task to the scheduler, pass in task and its function pointer
 void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
     if (tasks.size() >= total_tasks) {
         total_tasks *= 2;
@@ -21,7 +22,7 @@ void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
     tasks.emplace_back(&task);
 }
 
-// Runs scheduler for given amount of time
+// Runs scheduler for given amount of time, essentially the superloop
 void Scheduler::run(std::chrono::microseconds run_time) {
     clock.reset();
     while (clock.get_elapsed_microseconds() < run_time) {
@@ -40,6 +41,7 @@ void Scheduler::execute_task() {
     task->func_pointer_c_style(); // call its function
     std::chrono::microseconds end = clock.get_elapsed_microseconds();
 
+    // gather task details below.
 
     std:: chrono::microseconds response_time = end - task->release;
     std:: chrono::microseconds execution_time = end - start; // TODO change to real cpu work time in case function is in waiting state, for now this is ok
@@ -55,6 +57,7 @@ void Scheduler::execute_task() {
     if (end > task->absolute_deadline) {
         std:: chrono::microseconds overdue = end - task->absolute_deadline;
         task->record.deadline_misses.emplace_back(overdue);
+        task->deadline_misses++;
     } else {
         task->record.deadline_misses.emplace_back(std:: chrono::microseconds(0));
     }
@@ -108,9 +111,11 @@ void Scheduler::generate_report(task_t& task) {
         average_deadline_miss += task.record.deadline_misses[i];
     }
 
-    average_latency /= task.total_executions;
-    average_execution /= task.total_executions;
-    average_deadline_miss /= task.total_executions;
+    if (task.total_executions > 0) {
+        average_latency /= task.total_executions;
+        average_execution /= task.total_executions;
+        average_deadline_miss /= task.total_executions;
+    }
 
     std::cout << "Id: " << task.task_id << std::endl;
     std::cout << "Name: " << task.task_name << std::endl;
@@ -123,6 +128,7 @@ void Scheduler::generate_report(task_t& task) {
     std:: cout << "Max Deadline: " << max_deadline_miss << std:: endl;
     std:: cout << "Average Latency: " << average_latency << std:: endl;
     std:: cout << "Average Execution: " << average_execution << std:: endl;
-    std:: cout << "Average Deadline: " << average_deadline_miss;
+    std:: cout << "Average Deadline: " << average_deadline_miss << std:: endl;
+    std:: cout << "Deadlines misses: " << task.deadline_misses << std:: endl;
     std::cout << std::endl;
 }
