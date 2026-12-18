@@ -43,10 +43,11 @@ struct task_t {
     int priority;
     int deadline_misses;
     const char *task_name;
-    std:: chrono::microseconds period;
-    std:: chrono::microseconds relative_deadline;
-    std:: chrono::microseconds absolute_deadline;
-    std:: chrono::microseconds release;
+    std:: chrono::microseconds period{};
+    std:: chrono::microseconds relative_deadline{};
+    std:: chrono::microseconds absolute_deadline{};
+    std:: chrono::microseconds release{};
+    std:: chrono::microseconds execution_duration = {};
     record_t record;
     void (*func_pointer_c_style)(); // pointer to function that takes nothing and return nothing
     std:: function<void()> functional_function_pointer;
@@ -60,6 +61,7 @@ struct task_t {
         relative_deadline = std::chrono::microseconds(0);
         absolute_deadline = std::chrono::microseconds(0);
         release = std::chrono::microseconds(0);
+        execution_duration = std::chrono::microseconds(0);
         record = {};
         func_pointer_c_style = nullptr;
         functional_function_pointer = nullptr;
@@ -81,6 +83,7 @@ struct task_t {
         deadline_misses = 0;
         relative_deadline = passed_relative_deadline;
         release = passed_release;
+        execution_duration = std::chrono::microseconds(0);
         absolute_deadline = release + relative_deadline;
         total_executions = 0;
         func_pointer_c_style = nullptr;

@@ -6,12 +6,13 @@
 
 #include "../include/scheduler.h"
 #include "../include/task.h"
+#include "../include/virtual_clock.h"
 
 
 void sensor_task() {
     Clock clock;
     clock.reset();
-    while (clock.get_elapsed_microseconds() < std::chrono::microseconds(9700)){}
+    // while (clock.get_elapsed_microseconds() < std::chrono::microseconds(9700)){}
     std:: cout << "Sensor task executed" << std:: endl;
 }
 
@@ -39,8 +40,8 @@ int main() {
         2,
         "communication",
         2,
-        std:: chrono::microseconds(50000),
-        std:: chrono::microseconds(50000),
+        std:: chrono::microseconds(15000),
+        std:: chrono::microseconds(15000),
         std:: chrono::microseconds(0)
         );
 
@@ -48,17 +49,25 @@ int main() {
        3,
        "battery",
        3,
-       std:: chrono::microseconds(100000),
-       std:: chrono::microseconds(100000),
+       std:: chrono::microseconds(20000),
+       std:: chrono::microseconds(20000),
        std:: chrono::microseconds(0)
        );
+
+    sensor.execution_duration = std::chrono::microseconds(2000);
+    communication.execution_duration = std::chrono::microseconds(4000);
+    battery.execution_duration = std::chrono::microseconds(6000);
 
     scheduler.register_task(sensor, sensor_task);
     scheduler.register_task(communication, communication_task);
     scheduler.register_task(battery, battery_task);
 
-    scheduler.run(std:: chrono::milliseconds(5000));
+    scheduler.run_simulation(std::chrono::microseconds(40000));
+
+    // scheduler.run(std:: chrono::milliseconds(40));
     std:: cout << std:: endl;
+
+    std:: cout << "Final virtual clock is: " << scheduler.get_timestamp() << std:: endl;
 
     scheduler.generate_report(sensor);
     std:: cout << std:: endl;

@@ -18,15 +18,8 @@ add_executable(mod2_1
         include/virtual_clock.h
 
 
+        src/virtual_clock.cpp
         src/clock.cpp
         src/scheduler.cpp
         src/mod2_1.cpp
-)
-
-add_executable(vc_main
-        include/virtual_clock.h
-
-
-        src/virtual_clock.cpp
-        src/vc.cpp
 )

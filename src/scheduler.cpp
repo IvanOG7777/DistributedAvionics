@@ -2,13 +2,13 @@
 // Created by Ivan on 12/15/2026.
 //
 #include <iostream>
-#include <assert.h>
 
 #include "../include/scheduler.h"
 
 Scheduler::Scheduler(int task_count) {
     total_tasks = task_count;
     clock = {};
+    virtual_clock = {};
     tasks.reserve(task_count);
 }
 
@@ -30,13 +30,61 @@ void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
 void Scheduler::run(std::chrono::microseconds run_time) {
     clock.reset();
     while (clock.get_elapsed_microseconds() < run_time) {
-        execute_task();
+        execute_task(clock.get_elapsed_microseconds());
     }
 }
 
+void Scheduler::run_simulation(std::chrono::microseconds run_time) {
+    virtual_clock.reset();
+    while (virtual_clock.get_timestamp() < run_time) {
+        execute_task_simulation(virtual_clock.get_timestamp(), run_time);
+    }
+}
+
+void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chrono::microseconds run_time) {
+    task_t *task = find_ready(now);
+
+    // in case no task is ready adance to smallest task release time
+    if (task == nullptr) {
+        auto target = std::min(find_earliest_release(), run_time);
+        auto advance_by = target - virtual_clock.get_timestamp();
+        virtual_clock.advance(advance_by);
+        return;
+    }
+
+    auto start = virtual_clock.get_timestamp();
+    virtual_clock.advance(task->execution_duration);
+    auto end = virtual_clock.get_timestamp();
+
+    auto response_time = end - task->release;
+    auto latency = start - task->release;
+    auto execution_time = end - start;
+
+    task->record.release_times.emplace_back(task->release);
+    task->record.start_times.emplace_back(start);
+    task->record.end_times.emplace_back(end);
+    task->record.latencies.emplace_back(latency);
+    task->record.response_times.emplace_back(response_time);
+    task->record.execution_times.emplace_back(execution_time);
+
+    if (end > task->absolute_deadline) {
+        std:: chrono::microseconds overdue = end - task->absolute_deadline;
+        task->record.deadline_misses.emplace_back(overdue);
+        task->deadline_misses++;
+    } else {
+        task->record.deadline_misses.emplace_back(std:: chrono::microseconds(0));
+    }
+
+    update_task(task);
+}
+
+std::chrono::microseconds Scheduler::get_timestamp() {
+    return virtual_clock.get_timestamp();
+}
+
 // Gets ready task and executes its function
-void Scheduler::execute_task() {
-    task_t *task = find_ready(); // find task
+void Scheduler::execute_task(std::chrono::microseconds now) {
+    task_t *task = find_ready(now); // find task
 
     if (task == nullptr) return;
     if (task->task_id < 0) return;
@@ -65,7 +113,6 @@ void Scheduler::execute_task() {
     } else {
         task->record.deadline_misses.emplace_back(std:: chrono::microseconds(0));
     }
-    task->total_executions++;
 
     update_task(task); // update variables
 }
@@ -74,11 +121,11 @@ void Scheduler::execute_task() {
 void Scheduler::update_task(task_t *task) {
     task->release += task->period;
     task->absolute_deadline = task->release + task->relative_deadline;
+    task->total_executions++;
 }
 
 // Find a ready task in tasks vector, returns nullptr if none are ready
-task_t* Scheduler::find_ready() {
-    auto now = clock.get_elapsed_microseconds();
+task_t* Scheduler::find_ready(std::chrono::microseconds now) {
     for (size_t i = 0; i < tasks.size(); i++) {
         if (now >= tasks[i]->release) {
             return tasks[i];
@@ -86,6 +133,18 @@ task_t* Scheduler::find_ready() {
     }
 
     return nullptr;
+}
+
+std::chrono::microseconds Scheduler::find_earliest_release() {
+    std::chrono::microseconds smallest_release = std::chrono::microseconds::max();
+
+    for (auto &task : tasks) {
+        if (task->release < smallest_release) {
+            smallest_release = task->release;
+        }
+    }
+
+    return smallest_release;
 }
 
 
