@@ -16,8 +16,8 @@ void Clock::set_start() {
 
 void Clock::reset() {
     start = std::chrono::steady_clock::now();
-    elapsed_time_microseconds = {};
-    elapsed_time_milliseconds = {};
+    elapsed_time_microseconds = std::chrono::microseconds(0);
+    elapsed_time_milliseconds = std::chrono::milliseconds(0);
 }
 
 std::chrono::milliseconds Clock::get_elapsed_milliseconds() {
