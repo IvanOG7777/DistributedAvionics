@@ -4,19 +4,22 @@
 
 #pragma once
 #include <chrono>
+#include <vector>
 
 class Virtual_Clock {
 private:
     std:: chrono::microseconds timestamp = {};
-    std:: chrono::milliseconds total_execution_time = {};
+    std:: vector<std::chrono::microseconds> negative_times;
 
 public:
 
-    Virtual_Clock(std::chrono::milliseconds execution_time);
+    Virtual_Clock();
 
-    void advance(std::chrono::milliseconds advance_time);
+    void advance(std::chrono::microseconds advance_time);
 
-    std::chrono::milliseconds get_execution_time();
+    void reset();
+
+    const std::vector<std::chrono::microseconds> &get_negative_times();
 
     std::chrono::microseconds get_timestamp();
 };

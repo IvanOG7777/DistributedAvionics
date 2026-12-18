@@ -1,16 +1,35 @@
 //
 // Created by elder on 12/17/2026.
 //
+#include <iostream>
 #include <chrono>
 #include "../include/virtual_clock.h"
 
 int main() {
 
-    auto execution_time = std::chrono::milliseconds(14);
-    Virtual_Clock virtual_clock (execution_time);
+    Virtual_Clock virtual_clock;
 
-    while (virtual_clock.get_timestamp() <= execution_time) {
-        virtual_clock.advance(std::chrono::milliseconds(2));
+    std:: cout << "Initial time: " << virtual_clock.get_timestamp() << std:: endl;
+    virtual_clock.advance(std::chrono::microseconds(-2000));
+    virtual_clock.advance(std::chrono::microseconds(0));
+    virtual_clock.advance(std::chrono::microseconds(6500));
+    virtual_clock.advance(std::chrono::microseconds(2000));
+
+    virtual_clock.reset();
+    std:: cout << virtual_clock.get_timestamp() << std:: endl;
+
+
+    std:: cout << "Spec times" << std:: endl;
+    std:: cout << "Initial time: " << virtual_clock.get_timestamp() << std:: endl;
+    virtual_clock.advance(std::chrono::microseconds(2000));
+    virtual_clock.advance(std::chrono::microseconds(4000));
+    virtual_clock.advance(std::chrono::microseconds(6000));
+    virtual_clock.advance(std::chrono::microseconds(2000));
+
+    auto negative_times = virtual_clock.get_negative_times();
+
+    for (int i = 0; i < negative_times.size(); i++) {
+        std:: cout << negative_times[i] << std:: endl;
     }
 
     return 0;
