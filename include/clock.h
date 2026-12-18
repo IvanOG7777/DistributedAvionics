@@ -9,8 +9,8 @@ class Clock {
 private:
     std::chrono::steady_clock::time_point start;
 
-    std:: chrono::milliseconds elapsed_time_milliseconds;
-    std:: chrono::microseconds elapsed_time_microseconds;
+    std:: chrono::milliseconds elapsed_time_milliseconds{};
+    std:: chrono::microseconds elapsed_time_microseconds{};
 public:
 
     Clock();
