@@ -44,6 +44,16 @@ struct record_t {
         execution_times.reserve(size);
         deadline_miss_durations.reserve(size);
     }
+
+    void clear_record() {
+        release_times.clear();
+        start_times.clear();
+        end_times.clear();
+        latencies.clear();
+        response_times.clear();
+        execution_times.clear();
+        deadline_miss_durations.clear();
+    }
 };
 
 struct task_t {
@@ -53,6 +63,9 @@ struct task_t {
     int deadline_misses;
     const char *task_name;
     State current_state;
+
+    std:: chrono::microseconds original_release = {};
+
     std:: chrono::microseconds period{};
     std:: chrono::microseconds relative_deadline{};
     std:: chrono::microseconds absolute_deadline{};
@@ -64,6 +77,7 @@ struct task_t {
     std:: chrono::microseconds accumulated_cpu_execution = {};
     std:: chrono::microseconds accumulated_blocked_time = {};
     std:: chrono::microseconds accumulated_ready_time = {};
+
     void (*function_pointer)(); // pointer to function that takes nothing and return nothing
     record_t record;
 
@@ -74,6 +88,9 @@ struct task_t {
         deadline_misses = 0;
         task_name = "";
         current_state = WAITING_RELEASE;
+
+        original_release = std::chrono::microseconds(0);
+
         period = std::chrono::microseconds(0);
         relative_deadline = std::chrono::microseconds(0);
         absolute_deadline = std::chrono::microseconds(0);
@@ -85,6 +102,7 @@ struct task_t {
         accumulated_cpu_execution = std::chrono::microseconds(0);
         accumulated_blocked_time = std::chrono::microseconds(0);
         accumulated_ready_time = std::chrono::microseconds(0);
+
         function_pointer = nullptr;
         record = {};
     }
@@ -103,10 +121,14 @@ struct task_t {
         deadline_misses = 0;
         task_name = passed_name;
         current_state = WAITING_RELEASE;
+
+        original_release = passed_release;
+
         period = passed_period;
         relative_deadline = passed_relative_deadline;
-        absolute_deadline = next_release + relative_deadline;
         next_release = passed_release;
+        absolute_deadline = next_release + relative_deadline;
+
         execution_duration = std::chrono::microseconds(0);
         current_job_release = std::chrono::microseconds(0);
         wake_up_time = std::chrono::microseconds(0);
@@ -114,6 +136,7 @@ struct task_t {
         accumulated_cpu_execution = std::chrono::microseconds(0);
         accumulated_blocked_time = std::chrono::microseconds(0);
         accumulated_ready_time = std::chrono::microseconds(0);
+
         function_pointer = nullptr;
         record = {};
     }
@@ -121,14 +144,19 @@ struct task_t {
     void reset() {
         total_executions = 0;
         deadline_misses = 0;
-        next_release = std::chrono::microseconds(0);
+
+        next_release = original_release;
         absolute_deadline = next_release + relative_deadline;
+
         current_state = WAITING_RELEASE;
+
         current_job_release = std::chrono::microseconds(0);
         wake_up_time = std::chrono::microseconds(0);
         first_start_time = std::chrono::microseconds(0);
         accumulated_cpu_execution = std::chrono::microseconds(0);
         accumulated_blocked_time = std::chrono::microseconds(0);
         accumulated_ready_time = std::chrono::microseconds(0);
+
+        record.clear_record();
     }
 };

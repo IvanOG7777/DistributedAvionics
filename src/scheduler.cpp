@@ -58,6 +58,7 @@ void Scheduler::run_simulation(std::chrono::microseconds run_time) {
     for (auto &task : tasks) {
         task->reset();
     }
+
     while (virtual_clock.get_timestamp() < run_time) {
         execute_task_simulation(virtual_clock.get_timestamp(), run_time);
     }
@@ -71,7 +72,7 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
     if (task->task_id < 0) return;
 
     auto start = clock.get_elapsed_microseconds();
-    
+
     task->function_pointer(); // call its function
     auto end = clock.get_elapsed_microseconds();
 
@@ -90,12 +91,22 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         virtual_clock.advance(advance_by);
         return;
     }
-    if (task->task_id == 0) return;
 
+    if (task->task_id < 0) {
+        auto target = std::min(find_earliest_release(), run_time);
+        auto advance_by = target - virtual_clock.get_timestamp();
+        virtual_clock.advance(advance_by);
+        return;
+    };
+
+    log_states(task, READY);
     auto start = virtual_clock.get_timestamp();
+    log_states(task, RUNNING);
     task->function_pointer();
     virtual_clock.advance(task->execution_duration);
+    log_states(task, COMPLETED);
     auto end = virtual_clock.get_timestamp();
+    log_states(task,WAITING_RELEASE);
 
     measure_performance(task, start, end);
 

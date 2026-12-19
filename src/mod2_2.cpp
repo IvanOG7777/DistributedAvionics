@@ -26,6 +26,8 @@ int main() {
 
     scheduler.register_task(sensor, sensor_task);
 
+    scheduler.run_simulation(std::chrono::microseconds(12000));
+
 
     return 0;
 }
