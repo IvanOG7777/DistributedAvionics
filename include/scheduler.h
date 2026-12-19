@@ -25,15 +25,15 @@ public:
 
     void run(std:: chrono::microseconds run_time);
     void run_simulation(std::chrono::microseconds run_time);
-    std:: chrono::microseconds get_timestamp();
 
     void execute_task(std::chrono::microseconds now);
     void execute_task_simulation(std::chrono::microseconds now, std::chrono::microseconds run_time);
 
+    void update_task(task_t *task);
+    void generate_report(task_t &task);
+    void measure_performance(task_t *task, std:: chrono::microseconds start, std::chrono::microseconds end);
+
     task_t *find_ready(std:: chrono::microseconds now);
     std:: chrono::microseconds find_earliest_release();
-
-    void update_task(task_t *task);
-
-    void generate_report(task_t &task);
+    std:: chrono::microseconds get_timestamp();
 };
