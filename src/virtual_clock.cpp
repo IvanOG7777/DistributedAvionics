@@ -16,7 +16,7 @@ void Virtual_Clock::advance(std::chrono::microseconds advance_time) {
         return;
     }
     timestamp += advance_time;
-    std::cout << "Advance by " << advance_time << " ms: " << timestamp << std::endl;
+    std::cout << "Advance by " << advance_time << ": " << timestamp << std::endl;
 }
 
 void Virtual_Clock::reset() {

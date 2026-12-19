@@ -19,8 +19,13 @@ void sensor_task() {
 void communication_task() {
     std:: cout << "Communication task executed" << std:: endl;
 }
+
 void battery_task() {
     std:: cout << "Battery task executed" << std:: endl;
+}
+
+void temperature_task() {
+    std:: cout << "Temperature task executed" << std:: endl;
 }
 
 int main() {
@@ -41,7 +46,7 @@ int main() {
         "communication",
         2,
         std:: chrono::microseconds(15000),
-        std:: chrono::microseconds(15000),
+        std:: chrono::microseconds(50000),
         std:: chrono::microseconds(0)
         );
 
@@ -50,30 +55,44 @@ int main() {
        "battery",
        3,
        std:: chrono::microseconds(20000),
-       std:: chrono::microseconds(20000),
+       std:: chrono::microseconds(100000),
        std:: chrono::microseconds(0)
        );
+
+    task_t temperature(
+        4,
+        "temperature",
+        4,
+        std::chrono::microseconds(25000),
+        std::chrono::microseconds(15000),
+        std::chrono::microseconds(0)
+        );
 
     sensor.execution_duration = std::chrono::microseconds(2000);
     communication.execution_duration = std::chrono::microseconds(4000);
     battery.execution_duration = std::chrono::microseconds(6000);
+    temperature.execution_duration = std::chrono::microseconds(3000);
 
     scheduler.register_task(sensor, sensor_task);
     scheduler.register_task(communication, communication_task);
     scheduler.register_task(battery, battery_task);
+    scheduler.register_task(temperature, temperature_task);
 
     scheduler.run_simulation(std::chrono::microseconds(40000));
+    std:: cout << std:: endl;
+    scheduler.run_simulation(std::chrono::microseconds(40000));
 
-    // scheduler.run(std:: chrono::milliseconds(40));
+    // scheduler.run(std:: chrono::microseconds(40000));
     std:: cout << std:: endl;
 
-    std:: cout << "Final virtual clock is: " << scheduler.get_timestamp() << std:: endl;
 
     scheduler.generate_report(sensor);
     std:: cout << std:: endl;
     scheduler.generate_report(communication);
     std:: cout << std:: endl;
     scheduler.generate_report(battery);
+    std:: cout << std:: endl;
+    scheduler.generate_report(temperature);
 
 
     return 0;

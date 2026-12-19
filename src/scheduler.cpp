@@ -29,6 +29,9 @@ void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
 // Runs scheduler for given amount of time, essentially the superloop
 void Scheduler::run(std::chrono::microseconds run_time) {
     clock.reset();
+    for (auto &task : tasks) {
+        task->reset();
+    }
     while (clock.get_elapsed_microseconds() < run_time) {
         execute_task(clock.get_elapsed_microseconds());
     }
@@ -36,6 +39,9 @@ void Scheduler::run(std::chrono::microseconds run_time) {
 
 void Scheduler::run_simulation(std::chrono::microseconds run_time) {
     virtual_clock.reset();
+    for (auto &task : tasks) {
+        task->reset();
+    }
     while (virtual_clock.get_timestamp() < run_time) {
         execute_task_simulation(virtual_clock.get_timestamp(), run_time);
     }
@@ -56,11 +62,11 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
     virtual_clock.advance(task->execution_duration);
     auto end = virtual_clock.get_timestamp();
 
-    auto response_time = end - task->release;
-    auto latency = start - task->release;
+    auto response_time = end - task->next_release;
+    auto latency = start - task->next_release;
     auto execution_time = end - start;
 
-    task->record.release_times.emplace_back(task->release);
+    task->record.release_times.emplace_back(task->next_release);
     task->record.start_times.emplace_back(start);
     task->record.end_times.emplace_back(end);
     task->record.latencies.emplace_back(latency);
@@ -69,10 +75,10 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
 
     if (end > task->absolute_deadline) {
         std:: chrono::microseconds overdue = end - task->absolute_deadline;
-        task->record.deadline_misses.emplace_back(overdue);
+        task->record.deadline_miss_durations.emplace_back(overdue);
         task->deadline_misses++;
     } else {
-        task->record.deadline_misses.emplace_back(std:: chrono::microseconds(0));
+        task->record.deadline_miss_durations.emplace_back(std:: chrono::microseconds(0));
     }
 
     update_task(task);
@@ -95,11 +101,11 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
 
     // gather task details below.
 
-    std:: chrono::microseconds response_time = end - task->release;
+    std:: chrono::microseconds response_time = end - task->next_release;
     std:: chrono::microseconds execution_time = end - start; // TODO change to real cpu work time in case function is in waiting state, for now this is ok
-    std:: chrono::microseconds latency = start - task->release;
+    std:: chrono::microseconds latency = start - task->next_release;
 
-    task->record.release_times.emplace_back(task->release);
+    task->record.release_times.emplace_back(task->next_release);
     task->record.start_times.emplace_back(start);
     task->record.end_times.emplace_back(end);
     task->record.latencies.emplace_back(latency);
@@ -108,10 +114,10 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
 
     if (end > task->absolute_deadline) {
         std:: chrono::microseconds overdue = end - task->absolute_deadline;
-        task->record.deadline_misses.emplace_back(overdue);
+        task->record.deadline_miss_durations.emplace_back(overdue);
         task->deadline_misses++;
     } else {
-        task->record.deadline_misses.emplace_back(std:: chrono::microseconds(0));
+        task->record.deadline_miss_durations.emplace_back(std:: chrono::microseconds(0));
     }
 
     update_task(task); // update variables
@@ -119,15 +125,15 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
 
 // Updates tasks times after execution
 void Scheduler::update_task(task_t *task) {
-    task->release += task->period;
-    task->absolute_deadline = task->release + task->relative_deadline;
+    task->next_release += task->period;
+    task->absolute_deadline = task->next_release + task->relative_deadline;
     task->total_executions++;
 }
 
 // Find a ready task in tasks vector, returns nullptr if none are ready
 task_t* Scheduler::find_ready(std::chrono::microseconds now) {
     for (size_t i = 0; i < tasks.size(); i++) {
-        if (now >= tasks[i]->release) {
+        if (now >= tasks[i]->next_release) {
             return tasks[i];
         }
     }
@@ -139,8 +145,8 @@ std::chrono::microseconds Scheduler::find_earliest_release() {
     std::chrono::microseconds smallest_release = std::chrono::microseconds::max();
 
     for (auto &task : tasks) {
-        if (task->release < smallest_release) {
-            smallest_release = task->release;
+        if (task->next_release < smallest_release) {
+            smallest_release = task->next_release;
         }
     }
 
@@ -159,8 +165,8 @@ void Scheduler::generate_report(task_t& task) {
     std:: chrono::microseconds max_deadline_miss = std::chrono::microseconds(0);
 
     for (int i = 0; i < task.total_executions; i++) {
-        if (task.record.deadline_misses[i] >= max_deadline_miss) {
-            max_deadline_miss = task.record.deadline_misses[i];
+        if (task.record.deadline_miss_durations[i] >= max_deadline_miss) {
+            max_deadline_miss = task.record.deadline_miss_durations[i];
         }
         if (task.record.latencies[i] >= max_latency) {
             max_latency = task.record.latencies[i];
@@ -171,7 +177,7 @@ void Scheduler::generate_report(task_t& task) {
 
         average_latency += task.record.latencies[i];
         average_execution += task.record.execution_times[i];
-        average_deadline_miss += task.record.deadline_misses[i];
+        average_deadline_miss += task.record.deadline_miss_durations[i];
     }
 
     if (task.total_executions > 0) {
@@ -184,7 +190,7 @@ void Scheduler::generate_report(task_t& task) {
     std::cout << "Name: " << task.task_name << std::endl;
     std::cout << "Period: " << task.period << std::endl;
     std::cout << "Relative Deadline: " << task.relative_deadline << std::endl;
-    std::cout << "Release Time: " << task.release << std::endl;
+    std::cout << "Release Time: " << task.next_release << std::endl;
     std::cout << "Total Executions: " << task.total_executions << std::endl;
     std:: cout << "Max Latency: " << max_latency << std:: endl;
     std:: cout << "Max Execution: " << max_execution << std:: endl;

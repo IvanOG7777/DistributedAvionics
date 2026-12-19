@@ -14,7 +14,7 @@ struct record_t {
     std:: vector<std::chrono::microseconds> latencies;
     std:: vector<std::chrono::microseconds> response_times;
     std:: vector<std::chrono::microseconds> execution_times;
-    std:: vector<std:: chrono::microseconds> deadline_misses;
+    std:: vector<std:: chrono::microseconds> deadline_miss_durations;
 
     record_t () {
         release_times.reserve(256);
@@ -23,7 +23,7 @@ struct record_t {
         latencies.reserve(256);
         response_times.reserve(256);
         execution_times.reserve(256);
-        deadline_misses.reserve(256);
+        deadline_miss_durations.reserve(256);
     }
 
     void resize_vectors(int size) {
@@ -33,7 +33,7 @@ struct record_t {
         latencies.reserve(size);
         response_times.reserve(size);
         execution_times.reserve(size);
-        deadline_misses.reserve(size);
+        deadline_miss_durations.reserve(size);
     }
 };
 
@@ -46,7 +46,7 @@ struct task_t {
     std:: chrono::microseconds period{};
     std:: chrono::microseconds relative_deadline{};
     std:: chrono::microseconds absolute_deadline{};
-    std:: chrono::microseconds release{};
+    std:: chrono::microseconds next_release{};
     std:: chrono::microseconds execution_duration = {};
     record_t record;
     void (*func_pointer_c_style)(); // pointer to function that takes nothing and return nothing
@@ -60,7 +60,7 @@ struct task_t {
         period = std::chrono::microseconds(0);
         relative_deadline = std::chrono::microseconds(0);
         absolute_deadline = std::chrono::microseconds(0);
-        release = std::chrono::microseconds(0);
+        next_release = std::chrono::microseconds(0);
         execution_duration = std::chrono::microseconds(0);
         record = {};
         func_pointer_c_style = nullptr;
@@ -82,12 +82,18 @@ struct task_t {
         period = passed_period;
         deadline_misses = 0;
         relative_deadline = passed_relative_deadline;
-        release = passed_release;
+        next_release = passed_release;
         execution_duration = std::chrono::microseconds(0);
-        absolute_deadline = release + relative_deadline;
+        absolute_deadline = next_release + relative_deadline;
         total_executions = 0;
         func_pointer_c_style = nullptr;
         functional_function_pointer = nullptr;
+    }
+
+    void reset() {
+        total_executions = 0;
+        next_release = std::chrono::microseconds(0);
+        absolute_deadline = next_release + relative_deadline;
     }
 
 };
