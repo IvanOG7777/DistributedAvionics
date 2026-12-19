@@ -23,3 +23,16 @@ add_executable(mod2_1
         src/scheduler.cpp
         src/mod2_1.cpp
 )
+
+add_executable(mod2_2
+        include/clock.h
+        include/task.h
+        include/scheduler.h
+        include/virtual_clock.h
+
+
+        src/virtual_clock.cpp
+        src/clock.cpp
+        src/scheduler.cpp
+        src/mod2_2.cpp
+)

@@ -120,14 +120,15 @@ struct task_t {
 
     void reset() {
         total_executions = 0;
+        deadline_misses = 0;
         next_release = std::chrono::microseconds(0);
         absolute_deadline = next_release + relative_deadline;
         current_state = WAITING_RELEASE;
+        current_job_release = std::chrono::microseconds(0);
         wake_up_time = std::chrono::microseconds(0);
         first_start_time = std::chrono::microseconds(0);
         accumulated_cpu_execution = std::chrono::microseconds(0);
         accumulated_blocked_time = std::chrono::microseconds(0);
         accumulated_ready_time = std::chrono::microseconds(0);
     }
-
 };

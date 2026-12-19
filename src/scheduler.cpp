@@ -47,6 +47,7 @@ void Scheduler::run(std::chrono::microseconds run_time) {
     for (auto &task : tasks) {
         task->reset();
     }
+
     while (clock.get_elapsed_microseconds() < run_time) {
         execute_task(clock.get_elapsed_microseconds());
     }
@@ -70,6 +71,7 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
     if (task->task_id < 0) return;
 
     auto start = clock.get_elapsed_microseconds();
+    
     task->function_pointer(); // call its function
     auto end = clock.get_elapsed_microseconds();
 
@@ -81,7 +83,7 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
 void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chrono::microseconds run_time) {
     task_t *task = find_ready(now);
 
-    // in case no task is ready adance to smallest task release time
+    // in case no task is ready advance to the smallest task release time
     if (task == nullptr) {
         auto target = std::min(find_earliest_release(), run_time);
         auto advance_by = target - virtual_clock.get_timestamp();
@@ -176,10 +178,40 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
     }
 }
 
+void Scheduler::log_states(task_t *task, State new_state) {
+    task->current_state = new_state;
+    const char *state_name;
+    switch (task->current_state) {
+        case WAITING_RELEASE:
+            state_name = "WAITING_RELEASE";
+            break;
+        case READY:
+            state_name = "READY";
+            break;
+        case RUNNING:
+            state_name = "RUNNING";
+            break;
+        case BLOCKED:
+            state_name = "BLOCKED";
+            break;
+        case SLEEPING:
+            state_name = "SLEEPING";
+            break;
+        case COMPLETED:
+            state_name = "COMPLETED";
+            break;
+        default:
+            state_name = "STATE_ERROR";
+            break;
+    }
+    std:: cout << "[" << virtual_clock.get_timestamp() << "]" << " " << task->task_name << ": " << state_name << std:: endl;
+}
+
 // Find a ready task in tasks vector, returns nullptr if none are ready
 task_t* Scheduler::find_ready(std::chrono::microseconds now) {
     for (size_t i = 0; i < tasks.size(); i++) {
         if (now >= tasks[i]->next_release) {
+            tasks[i]->current_state = READY;
             return tasks[i];
         }
     }
