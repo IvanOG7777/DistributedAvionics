@@ -7,6 +7,15 @@
 #include <chrono>
 #include <functional>
 
+enum State {
+    WAITING_RELEASE,
+    READY,
+    RUNNING,
+    BLOCKED,
+    SLEEPING,
+    COMPLETED,
+};
+
 struct record_t {
     std:: vector<std::chrono::microseconds> release_times;
     std:: vector<std::chrono::microseconds> start_times;
@@ -43,29 +52,41 @@ struct task_t {
     int priority;
     int deadline_misses;
     const char *task_name;
+    State current_state;
     std:: chrono::microseconds period{};
     std:: chrono::microseconds relative_deadline{};
     std:: chrono::microseconds absolute_deadline{};
     std:: chrono::microseconds next_release{};
     std:: chrono::microseconds execution_duration = {};
+    std:: chrono::microseconds current_job_release = {};
+    std:: chrono::microseconds wake_up_time = {};
+    std:: chrono::microseconds first_start_time = {};
+    std:: chrono::microseconds accumulated_cpu_execution = {};
+    std:: chrono::microseconds accumulated_blocked_time = {};
+    std:: chrono::microseconds accumulated_ready_time = {};
+    void (*function_pointer)(); // pointer to function that takes nothing and return nothing
     record_t record;
-    void (*func_pointer_c_style)(); // pointer to function that takes nothing and return nothing
-    std:: function<void()> functional_function_pointer;
 
     task_t() {
         task_id = -1;
         total_executions = 0;
         priority = -1;
+        deadline_misses = 0;
         task_name = "";
+        current_state = WAITING_RELEASE;
         period = std::chrono::microseconds(0);
         relative_deadline = std::chrono::microseconds(0);
         absolute_deadline = std::chrono::microseconds(0);
         next_release = std::chrono::microseconds(0);
         execution_duration = std::chrono::microseconds(0);
+        current_job_release = std::chrono::microseconds(0);
+        wake_up_time = std::chrono::microseconds(0);
+        first_start_time = std::chrono::microseconds(0);
+        accumulated_cpu_execution = std::chrono::microseconds(0);
+        accumulated_blocked_time = std::chrono::microseconds(0);
+        accumulated_ready_time = std::chrono::microseconds(0);
+        function_pointer = nullptr;
         record = {};
-        func_pointer_c_style = nullptr;
-        functional_function_pointer = nullptr;
-        deadline_misses = 0;
     }
 
     task_t(
@@ -77,23 +98,36 @@ struct task_t {
         std::chrono::microseconds passed_release
         ) {
         task_id = passed_id;
-        task_name = passed_name;
+        total_executions = 0;
         priority = passed_priority;
-        period = passed_period;
         deadline_misses = 0;
+        task_name = passed_name;
+        current_state = WAITING_RELEASE;
+        period = passed_period;
         relative_deadline = passed_relative_deadline;
+        absolute_deadline = next_release + relative_deadline;
         next_release = passed_release;
         execution_duration = std::chrono::microseconds(0);
-        absolute_deadline = next_release + relative_deadline;
-        total_executions = 0;
-        func_pointer_c_style = nullptr;
-        functional_function_pointer = nullptr;
+        current_job_release = std::chrono::microseconds(0);
+        wake_up_time = std::chrono::microseconds(0);
+        first_start_time = std::chrono::microseconds(0);
+        accumulated_cpu_execution = std::chrono::microseconds(0);
+        accumulated_blocked_time = std::chrono::microseconds(0);
+        accumulated_ready_time = std::chrono::microseconds(0);
+        function_pointer = nullptr;
+        record = {};
     }
 
     void reset() {
         total_executions = 0;
         next_release = std::chrono::microseconds(0);
         absolute_deadline = next_release + relative_deadline;
+        current_state = WAITING_RELEASE;
+        wake_up_time = std::chrono::microseconds(0);
+        first_start_time = std::chrono::microseconds(0);
+        accumulated_cpu_execution = std::chrono::microseconds(0);
+        accumulated_blocked_time = std::chrono::microseconds(0);
+        accumulated_ready_time = std::chrono::microseconds(0);
     }
 
 };

@@ -37,7 +37,7 @@ void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
         }
     }
 
-    task.func_pointer_c_style = function_pointer;
+    task.function_pointer = function_pointer;
     tasks.emplace_back(&task);
 }
 
@@ -70,7 +70,7 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
     if (task->task_id < 0) return;
 
     auto start = clock.get_elapsed_microseconds();
-    task->func_pointer_c_style(); // call its function
+    task->function_pointer(); // call its function
     auto end = clock.get_elapsed_microseconds();
 
     measure_performance(task, start, end);
@@ -91,7 +91,7 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
     if (task->task_id == 0) return;
 
     auto start = virtual_clock.get_timestamp();
-    task->func_pointer_c_style();
+    task->function_pointer();
     virtual_clock.advance(task->execution_duration);
     auto end = virtual_clock.get_timestamp();
 
