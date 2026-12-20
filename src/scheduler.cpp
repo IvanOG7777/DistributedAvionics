@@ -13,7 +13,7 @@ Scheduler::Scheduler(int task_count) {
 }
 
 // Registers task to the scheduler, pass in task and its function pointer
-void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
+void Scheduler::register_task(task_t& task, Task_Result (*function_pointer)(task_t &task)) {
 
     if (task.period <= std::chrono::microseconds(0)) {
         std:: cerr << "Invalid period for task: " << task.task_name << std:: endl;
@@ -21,7 +21,7 @@ void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
     }
 
     if (function_pointer == nullptr) {
-        std:: cerr << "Bad function pointer for task: " << task.task_name << std:: endl;
+        std:: cerr << "Function pointer is nullptr for task: " << task.task_name << std:: endl;
         return;
     }
 
@@ -38,12 +38,15 @@ void Scheduler::register_task(task_t& task, void (*function_pointer)()) {
     }
 
     task.function_pointer = function_pointer;
+    task.fsm_state = SEND_REQUEST;
+    task.scheduler_state = READY;
     tasks.emplace_back(&task);
 }
 
 // Runs scheduler for given amount of time, essentially the superloop
 void Scheduler::run(std::chrono::microseconds run_time) {
     clock.reset();
+
     for (auto &task : tasks) {
         task->reset();
     }
@@ -55,6 +58,7 @@ void Scheduler::run(std::chrono::microseconds run_time) {
 
 void Scheduler::run_simulation(std::chrono::microseconds run_time) {
     virtual_clock.reset();
+
     for (auto &task : tasks) {
         task->reset();
     }
@@ -71,10 +75,14 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
     if (task == nullptr) return;
     if (task->task_id < 0) return;
 
+    log_states(task, READY);
     auto start = clock.get_elapsed_microseconds();
-
-    task->function_pointer(); // call its function
+    log_states(task, RUNNING);
+    task->function_pointer(*task); // call its function
+    log_states(task, COMPLETED);
     auto end = clock.get_elapsed_microseconds();
+
+    log_states(task,WAITING_RELEASE);
 
     measure_performance(task, start, end);
 
@@ -97,15 +105,17 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         auto advance_by = target - virtual_clock.get_timestamp();
         virtual_clock.advance(advance_by);
         return;
-    };
+    }
 
     log_states(task, READY);
     auto start = virtual_clock.get_timestamp();
     log_states(task, RUNNING);
-    task->function_pointer();
+    task->fsm_state = SEND_REQUEST;
+    task->function_pointer(*task);
     virtual_clock.advance(task->execution_duration);
     log_states(task, COMPLETED);
     auto end = virtual_clock.get_timestamp();
+
     log_states(task,WAITING_RELEASE);
 
     measure_performance(task, start, end);
@@ -189,10 +199,10 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
     }
 }
 
-void Scheduler::log_states(task_t *task, State new_state) {
-    task->current_state = new_state;
+void Scheduler::log_states(task_t *task, Scheduler_State new_state) {
+    task->scheduler_state = new_state;
     const char *state_name;
-    switch (task->current_state) {
+    switch (task->scheduler_state) {
         case WAITING_RELEASE:
             state_name = "WAITING_RELEASE";
             break;
@@ -204,6 +214,9 @@ void Scheduler::log_states(task_t *task, State new_state) {
             break;
         case BLOCKED:
             state_name = "BLOCKED";
+            break;
+        case YIELDED:
+            state_name = "YEILDED";
             break;
         case SLEEPING:
             state_name = "SLEEPING";
@@ -220,10 +233,10 @@ void Scheduler::log_states(task_t *task, State new_state) {
 
 // Find a ready task in tasks vector, returns nullptr if none are ready
 task_t* Scheduler::find_ready(std::chrono::microseconds now) {
-    for (size_t i = 0; i < tasks.size(); i++) {
-        if (now >= tasks[i]->next_release) {
-            tasks[i]->current_state = READY;
-            return tasks[i];
+
+    for (task_t *task : tasks) {
+        if (now >= task->next_release) {
+            return task;
         }
     }
 

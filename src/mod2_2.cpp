@@ -7,12 +7,26 @@
 #include "../include/scheduler.h"
 #include  "../include/task.h"
 
-void sensor_task() {
+Task_Result sensor_task(task_t &task) {
     std:: cout << "Sensor task executed" << std:: endl;
+    return task.task_result;
 }
 
-void communication_task() {
-    std:: cout << "Communication task executed" << std:: endl;
+Task_Result communication_task(task_t &task) {
+    //
+    if (task.fsm_state == SEND_REQUEST) {
+        std:: cout << "Sending request from communication task" << std:: endl;
+        task.wake_up_time = std::chrono::microseconds(25000);
+        task.fsm_state = WAIT_RESPONSE;
+        return task.task_result;
+    }
+
+    if (task.fsm_state == WAIT_RESPONSE) {
+        task.fsm_state = PROCESS_RESPONSE;
+        std:: cout << "Communication task executed" << std:: endl;
+        task.fsm_state = WAITING;
+        return task.task_result;
+    }
 }
 
 int main() {
@@ -38,7 +52,7 @@ int main() {
 
 
     sensor.execution_duration = std::chrono::microseconds(2000); //2ms of simulated execution
-    communication.execution_duration = std:: chrono::microseconds(30000);
+    communication.current_job_release = std::chrono::microseconds(2000);
 
     scheduler.register_task(sensor, sensor_task);
     scheduler.register_task(communication, communication_task);

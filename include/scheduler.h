@@ -21,7 +21,7 @@ public:
 
     Scheduler(int task_count);
 
-    void register_task(task_t &task, void (*function_pointer)());
+    void register_task(task_t& task, Task_Result (*function_pointer)(task_t &task));
 
     void run(std:: chrono::microseconds run_time);
     void run_simulation(std::chrono::microseconds run_time);
@@ -32,7 +32,7 @@ public:
     void update_task(task_t *task);
     void generate_report(task_t &task);
     void measure_performance(task_t *task, std:: chrono::microseconds start, std::chrono::microseconds end);
-    void log_states(task_t *task, State new_state);
+    void log_states(task_t *task, Scheduler_State new_state);
 
     task_t *find_ready(std:: chrono::microseconds now);
     std:: chrono::microseconds find_earliest_release();

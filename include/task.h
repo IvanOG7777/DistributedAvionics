@@ -7,13 +7,21 @@
 #include <chrono>
 #include <functional>
 
-enum State {
+enum Scheduler_State {
     WAITING_RELEASE,
     READY,
     RUNNING,
     BLOCKED,
+    YIELDED,
     SLEEPING,
     COMPLETED,
+};
+
+enum FSM_State {
+    WAITING,
+    SEND_REQUEST,
+    WAIT_RESPONSE,
+    PROCESS_RESPONSE,
 };
 
 struct record_t {
@@ -56,13 +64,21 @@ struct record_t {
     }
 };
 
+struct Task_Result {
+    Scheduler_State result_status = WAITING_RELEASE;
+    std:: chrono::microseconds execution_duration = std::chrono::microseconds(0);
+    std:: chrono::microseconds wait_duration = std::chrono::microseconds(0);
+};
+
 struct task_t {
     int task_id;
     int total_executions;
     int priority;
     int deadline_misses;
     const char *task_name;
-    State current_state;
+
+    Scheduler_State scheduler_state;
+    FSM_State fsm_state;
 
     std:: chrono::microseconds original_release = {};
 
@@ -78,8 +94,9 @@ struct task_t {
     std:: chrono::microseconds accumulated_blocked_time = {};
     std:: chrono::microseconds accumulated_ready_time = {};
 
-    void (*function_pointer)(); // pointer to function that takes nothing and return nothing
+    Task_Result (*function_pointer)(task_t &task); // pointer to function that takes a task reference and returns a Task_Result
     record_t record;
+    Task_Result task_result;
 
     task_t() {
         task_id = -1;
@@ -87,7 +104,9 @@ struct task_t {
         priority = -1;
         deadline_misses = 0;
         task_name = "";
-        current_state = WAITING_RELEASE;
+
+        scheduler_state = WAITING_RELEASE;
+        fsm_state = WAITING;
 
         original_release = std::chrono::microseconds(0);
 
@@ -105,6 +124,7 @@ struct task_t {
 
         function_pointer = nullptr;
         record = {};
+        task_result = {};
     }
 
     task_t(
@@ -120,7 +140,9 @@ struct task_t {
         priority = passed_priority;
         deadline_misses = 0;
         task_name = passed_name;
-        current_state = WAITING_RELEASE;
+
+        scheduler_state = WAITING_RELEASE;
+        fsm_state = WAITING;
 
         original_release = passed_release;
 
@@ -139,6 +161,7 @@ struct task_t {
 
         function_pointer = nullptr;
         record = {};
+        task_result = {};
     }
 
     void reset() {
@@ -148,7 +171,8 @@ struct task_t {
         next_release = original_release;
         absolute_deadline = next_release + relative_deadline;
 
-        current_state = WAITING_RELEASE;
+        scheduler_state = WAITING_RELEASE;
+        fsm_state = WAITING;
 
         current_job_release = std::chrono::microseconds(0);
         wake_up_time = std::chrono::microseconds(0);
@@ -158,5 +182,6 @@ struct task_t {
         accumulated_ready_time = std::chrono::microseconds(0);
 
         record.clear_record();
+        task_result = {};
     }
 };
