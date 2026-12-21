@@ -107,11 +107,14 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         return;
     }
 
+    // need to change this block. It will always reset the tasks states when call again
     log_states(task, READY);
     auto start = virtual_clock.get_timestamp();
     log_states(task, RUNNING);
     task->fsm_state = SEND_REQUEST;
     task->function_pointer(*task);
+    // here we need to check for wake-up time from the tasks function and return out of this
+    // add to wake-up time here maybe? Current wake-up time is set in tasks function
     virtual_clock.advance(task->execution_duration);
     log_states(task, COMPLETED);
     auto end = virtual_clock.get_timestamp();
@@ -235,7 +238,13 @@ void Scheduler::log_states(task_t *task, Scheduler_State new_state) {
 task_t* Scheduler::find_ready(std::chrono::microseconds now) {
 
     for (task_t *task : tasks) {
-        if (now >= task->next_release) {
+        if (
+            (now >= task->next_release && task->scheduler_state == WAITING_RELEASE) ||
+            (now >= task->wake_up_time && task->scheduler_state == BLOCKED) ||
+            (now >= task->wake_up_time && task->scheduler_state == SLEEPING) ||
+            (now >= task->wake_up_time && task->scheduler_state == WAITING_RELEASE) ||
+            task->scheduler_state == READY
+            ) {
             return task;
         }
     }
@@ -249,6 +258,10 @@ std::chrono::microseconds Scheduler::find_earliest_release() {
     for (auto &task : tasks) {
         if (task->next_release < smallest_release) {
             smallest_release = task->next_release;
+        }
+
+        if (task->wake_up_time > std::chrono::microseconds(0) && task->wake_up_time < smallest_release) {
+            smallest_release = task->wake_up_time;
         }
     }
 
