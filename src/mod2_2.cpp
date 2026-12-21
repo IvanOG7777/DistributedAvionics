@@ -8,42 +8,36 @@
 #include  "../include/task.h"
 
 Task_Result sensor_task(task_t &task) {
+    task.task_result.result_status = COMPLETED;
+    task.task_result.execution_duration = std::chrono::microseconds(2000);
+    task.task_result.wait_duration = std::chrono::microseconds(0);
 
-    if (task.fsm_state == SEND_REQUEST) {
-        std:: cout << "Sending Sensor Request" << std:: endl;
-        task.wake_up_time = std::chrono::microseconds(0);
-        task.execution_duration = std::chrono::microseconds(2000);
-        task.fsm_state = WAIT_RESPONSE;
-        task.scheduler_state = BLOCKED;
-        task.task_result.result_status = BLOCKED;
-        return task.task_result;
-    }
-
-    if (task.fsm_state == WAIT_RESPONSE) {
-        task.fsm_state = PROCESS_RESPONSE;
-        std:: cout << "Sensor task has executed" << std:: endl;
-        task.fsm_state = FSM_WAITING_RELEASE;
-        return task.task_result;
-    }
+    return task.task_result;
 }
 
 Task_Result communication_task(task_t &task) {
 
     if (task.fsm_state == SEND_REQUEST) {
         std:: cout << "Sending Communication Request" << std:: endl;
-        task.wake_up_time = std::chrono::microseconds(25000);
-        task.execution_duration = std::chrono::microseconds(2000);
+
         task.fsm_state = WAIT_RESPONSE;
-        task.task_result.execution_duration += task.execution_duration;
+
         task.task_result.result_status = BLOCKED;
+        task.task_result.execution_duration = std::chrono::microseconds(2000);
+        task.task_result.wait_duration = std::chrono::microseconds(25000);
+
         return task.task_result;
     }
 
     if (task.fsm_state == WAIT_RESPONSE) {
-        task.fsm_state = PROCESS_RESPONSE;
         std:: cout << "Communication task has executed" << std:: endl;
-        task.execution_duration = std::chrono::microseconds(3000);
-        task.fsm_state = FSM_WAITING_RELEASE;
+
+        task.fsm_state = PROCESS_RESPONSE;
+
+        task.task_result.result_status = COMPLETED;
+        task.task_result.execution_duration = std::chrono::microseconds(3000);
+        task.task_result.wait_duration = std::chrono::microseconds(0);
+
         return task.task_result;
     }
 }
