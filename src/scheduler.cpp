@@ -38,8 +38,8 @@ void Scheduler::register_task(task_t& task, Task_Result (*function_pointer)(task
     }
 
     task.function_pointer = function_pointer;
-    task.fsm_state = SEND_REQUEST;
-    task.scheduler_state = READY;
+    task.fsm_state = WAIT_RESPONSE;
+    task.scheduler_state = SCHEDULER_WAITING_RELEASE;
     tasks.emplace_back(&task);
 }
 
@@ -82,7 +82,7 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
     log_states(task, COMPLETED);
     auto end = clock.get_elapsed_microseconds();
 
-    log_states(task,WAITING_RELEASE);
+    log_states(task,SCHEDULER_WAITING_RELEASE);
 
     measure_performance(task, start, end);
 
@@ -91,7 +91,6 @@ void Scheduler::execute_task(std::chrono::microseconds now) {
 
 void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chrono::microseconds run_time) {
     task_t *task = find_ready(now);
-
     // in case no task is ready advance to the smallest task release time
     if (task == nullptr) {
         auto target = std::min(find_earliest_release(), run_time);
@@ -100,30 +99,44 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         return;
     }
 
-    if (task->task_id < 0) {
-        auto target = std::min(find_earliest_release(), run_time);
-        auto advance_by = target - virtual_clock.get_timestamp();
-        virtual_clock.advance(advance_by);
-        return;
+    if (task->scheduler_state == READY && task->fsm_state == FSM_WAITING_RELEASE) {
+        log_states(task, RUNNING);
+        auto start = virtual_clock.get_timestamp();
+        task->current_job_release = start;
+        task->fsm_state = SEND_REQUEST;
+        task->function_pointer(*task);
+
+        virtual_clock.advance(task->execution_duration); // at this point a task should be waiting if it needs to wait
+        task->wake_up_time += virtual_clock.get_timestamp();
+        log_states(task, task->scheduler_state);
+
+        if (task->scheduler_state == BLOCKED) return;
     }
 
-    // need to change this block. It will always reset the tasks states when call again
-    log_states(task, READY);
-    auto start = virtual_clock.get_timestamp();
-    log_states(task, RUNNING);
-    task->fsm_state = SEND_REQUEST;
-    task->function_pointer(*task);
-    // here we need to check for wake-up time from the tasks function and return out of this
-    // add to wake-up time here maybe? Current wake-up time is set in tasks function
-    virtual_clock.advance(task->execution_duration);
-    log_states(task, COMPLETED);
-    auto end = virtual_clock.get_timestamp();
+    if (task->scheduler_state == READY && task->fsm_state == WAIT_RESPONSE) {
+        log_states(task, RUNNING);
 
-    log_states(task,WAITING_RELEASE);
+        task->function_pointer(*task);
+        virtual_clock.advance(task->execution_duration);
+        log_states(task, task->scheduler_state);
+        auto end = virtual_clock.get_timestamp();
+        log_states(task,SCHEDULER_WAITING_RELEASE);
+        measure_performance(task, task->current_job_release, end);
+        update_task(task);
+    }
+
+    log_states(task, READY);
+    auto start = clock.get_elapsed_microseconds();
+    log_states(task, RUNNING);
+    task->function_pointer(*task); // call its function
+    log_states(task, COMPLETED);
+    auto end = clock.get_elapsed_microseconds();
+
+    log_states(task,SCHEDULER_WAITING_RELEASE);
 
     measure_performance(task, start, end);
 
-    update_task(task);
+    update_task(task); // update variables
 }
 
 // Updates tasks times after execution
@@ -206,7 +219,7 @@ void Scheduler::log_states(task_t *task, Scheduler_State new_state) {
     task->scheduler_state = new_state;
     const char *state_name;
     switch (task->scheduler_state) {
-        case WAITING_RELEASE:
+        case SCHEDULER_WAITING_RELEASE:
             state_name = "WAITING_RELEASE";
             break;
         case READY:
@@ -219,7 +232,7 @@ void Scheduler::log_states(task_t *task, Scheduler_State new_state) {
             state_name = "BLOCKED";
             break;
         case YIELDED:
-            state_name = "YEILDED";
+            state_name = "YIELDED";
             break;
         case SLEEPING:
             state_name = "SLEEPING";
@@ -239,12 +252,11 @@ task_t* Scheduler::find_ready(std::chrono::microseconds now) {
 
     for (task_t *task : tasks) {
         if (
-            (now >= task->next_release && task->scheduler_state == WAITING_RELEASE) ||
+            (now >= task->next_release && task->scheduler_state == SCHEDULER_WAITING_RELEASE) ||
             (now >= task->wake_up_time && task->scheduler_state == BLOCKED) ||
-            (now >= task->wake_up_time && task->scheduler_state == SLEEPING) ||
-            (now >= task->wake_up_time && task->scheduler_state == WAITING_RELEASE) ||
-            task->scheduler_state == READY
+            (now >= task->wake_up_time && task->scheduler_state == SLEEPING)
             ) {
+            task->scheduler_state = READY;
             return task;
         }
     }

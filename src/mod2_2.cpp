@@ -8,32 +8,49 @@
 #include  "../include/task.h"
 
 Task_Result sensor_task(task_t &task) {
-    std:: cout << "Sensor task executed" << std:: endl;
-    return task.task_result;
-}
-
-Task_Result communication_task(task_t &task) {
 
     if (task.fsm_state == SEND_REQUEST) {
-        std:: cout << "Sending request from communication task" << std:: endl;
-        task.wake_up_time = std::chrono::microseconds(25000);
+        std:: cout << "Sending Sensor Request" << std:: endl;
+        task.wake_up_time = std::chrono::microseconds(0);
         task.execution_duration = std::chrono::microseconds(2000);
         task.fsm_state = WAIT_RESPONSE;
+        task.scheduler_state = BLOCKED;
+        task.task_result.result_status = BLOCKED;
         return task.task_result;
     }
 
     if (task.fsm_state == WAIT_RESPONSE) {
         task.fsm_state = PROCESS_RESPONSE;
-        std:: cout << "Communication task executed" << std:: endl;
+        std:: cout << "Sensor task has executed" << std:: endl;
+        task.fsm_state = FSM_WAITING_RELEASE;
+        return task.task_result;
+    }
+}
+
+Task_Result communication_task(task_t &task) {
+
+    if (task.fsm_state == SEND_REQUEST) {
+        std:: cout << "Sending Communication Request" << std:: endl;
+        task.wake_up_time = std::chrono::microseconds(25000);
         task.execution_duration = std::chrono::microseconds(2000);
-        task.fsm_state = WAITING;
+        task.fsm_state = WAIT_RESPONSE;
+        task.task_result.execution_duration += task.execution_duration;
+        task.task_result.result_status = BLOCKED;
+        return task.task_result;
+    }
+
+    if (task.fsm_state == WAIT_RESPONSE) {
+        task.fsm_state = PROCESS_RESPONSE;
+        std:: cout << "Communication task has executed" << std:: endl;
+        task.execution_duration = std::chrono::microseconds(3000);
+        task.fsm_state = FSM_WAITING_RELEASE;
         return task.task_result;
     }
 }
 
 int main() {
 
-    Scheduler scheduler(1);
+    Scheduler scheduler(2);
     task_t sensor (
         1,
         "sensor",
@@ -53,23 +70,18 @@ int main() {
         );
 
 
-    // sensor.execution_duration = std::chrono::microseconds(2000);
-    communication.current_job_release = std::chrono::microseconds(2000);
+    // // sensor.execution_duration = std::chrono::microseconds(2000);
+    // communication.current_job_release = std::chrono::microseconds(2000);
 
+    scheduler.register_task(sensor, sensor_task);
     scheduler.register_task(communication, communication_task);
-    scheduler.run_simulation(std::chrono::microseconds(50000));
+
     scheduler.run_simulation(std::chrono::microseconds(50000));
 
-    //
-    // scheduler.register_task(sensor, sensor_task);
-    // scheduler.register_task(communication, communication_task);
-    //
-    // scheduler.run_simulation(std::chrono::microseconds(50000));
-    //
-    // std:: cout << std:: endl;
-    // scheduler.generate_report(sensor);
-    // std:: cout << std:: endl;
-    // scheduler.generate_report(communication);
+    std:: cout << std:: endl;
+    scheduler.generate_report(sensor);
+    std:: cout << std:: endl;
+    scheduler.generate_report(communication);
 
 
     return 0;

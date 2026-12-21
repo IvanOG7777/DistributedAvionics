@@ -8,7 +8,7 @@
 #include <functional>
 
 enum Scheduler_State {
-    WAITING_RELEASE,
+    SCHEDULER_WAITING_RELEASE,
     READY,
     RUNNING,
     BLOCKED,
@@ -18,7 +18,7 @@ enum Scheduler_State {
 };
 
 enum FSM_State {
-    WAITING,
+    FSM_WAITING_RELEASE,
     SEND_REQUEST,
     WAIT_RESPONSE,
     PROCESS_RESPONSE,
@@ -65,7 +65,7 @@ struct record_t {
 };
 
 struct Task_Result {
-    Scheduler_State result_status = WAITING_RELEASE;
+    Scheduler_State result_status = SCHEDULER_WAITING_RELEASE;
     std:: chrono::microseconds execution_duration = std::chrono::microseconds(0);
     std:: chrono::microseconds wait_duration = std::chrono::microseconds(0);
 };
@@ -105,8 +105,8 @@ struct task_t {
         deadline_misses = 0;
         task_name = "";
 
-        scheduler_state = WAITING_RELEASE;
-        fsm_state = WAITING;
+        scheduler_state = SCHEDULER_WAITING_RELEASE;
+        fsm_state = FSM_WAITING_RELEASE;
 
         original_release = std::chrono::microseconds(0);
 
@@ -141,8 +141,8 @@ struct task_t {
         deadline_misses = 0;
         task_name = passed_name;
 
-        scheduler_state = WAITING_RELEASE;
-        fsm_state = WAITING;
+        scheduler_state = SCHEDULER_WAITING_RELEASE;
+        fsm_state = FSM_WAITING_RELEASE;
 
         original_release = passed_release;
 
@@ -171,8 +171,8 @@ struct task_t {
         next_release = original_release;
         absolute_deadline = next_release + relative_deadline;
 
-        scheduler_state = WAITING_RELEASE;
-        fsm_state = WAITING;
+        scheduler_state = SCHEDULER_WAITING_RELEASE;
+        fsm_state = FSM_WAITING_RELEASE;
 
         current_job_release = std::chrono::microseconds(0);
         wake_up_time = std::chrono::microseconds(0);
