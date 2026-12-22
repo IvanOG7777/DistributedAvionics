@@ -10,7 +10,7 @@
 Task_Result sensor_task(task_t &task) {
     if (task.job_active) task.fsm_state = SEND_REQUEST;
 
-    task.task_result.result_status = COMPLETED;
+    task.task_result.status = COMPLETED;
     task.task_result.execution_duration = std::chrono::microseconds(2000);
     task.task_result.wait_duration = std::chrono::microseconds(0);
 
@@ -21,7 +21,7 @@ Task_Result sensor_task(task_t &task) {
 
 Task_Result communication_task(task_t &task) {
 
-    if (task.job_active) task.fsm_state = SEND_REQUEST;
+    if (task.job_active && task.fsm_state == FSM_WAITING_RELEASE) task.fsm_state = SEND_REQUEST;
 
     if (task.fsm_state == SEND_REQUEST) {
 
@@ -29,7 +29,7 @@ Task_Result communication_task(task_t &task) {
 
         std:: cout << "Sending Communication Request" << std:: endl;
 
-        task.task_result.result_status = BLOCKED;
+        task.task_result.status = BLOCKED;
         task.task_result.execution_duration = std::chrono::microseconds(2000);
         task.task_result.wait_duration = std::chrono::microseconds(25000);
 
@@ -44,7 +44,7 @@ Task_Result communication_task(task_t &task) {
 
         std:: cout << "Communication task has executed" << std:: endl;
 
-        task.task_result.result_status = COMPLETED;
+        task.task_result.status = COMPLETED;
         task.task_result.execution_duration = std::chrono::microseconds(3000);
         task.task_result.wait_duration = std::chrono::microseconds(0);
 

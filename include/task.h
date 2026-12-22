@@ -5,7 +5,6 @@
 #pragma once
 #include <vector>
 #include <chrono>
-#include <functional>
 
 enum Scheduler_State {
     SCHEDULER_WAITING_RELEASE,
@@ -65,7 +64,7 @@ struct record_t {
 };
 
 struct Task_Result {
-    Scheduler_State result_status = SCHEDULER_WAITING_RELEASE;
+    Scheduler_State status = SCHEDULER_WAITING_RELEASE;
     std:: chrono::microseconds execution_duration = std::chrono::microseconds(0);
     std:: chrono::microseconds wait_duration = std::chrono::microseconds(0);
 };

@@ -100,7 +100,7 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         return;
     }
 
-    if (task->task_result.result_status == READY) {
+    if (task->scheduler_state == READY) {
 
         if (task->job_active == false) {
             auto start = virtual_clock.get_timestamp();
@@ -110,19 +110,21 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
             log_states(task, RUNNING);
 
             auto task_result = task->function_pointer(*task);
+            task->scheduler_state = task_result.status;
         }
 
         if (task->job_active == true) {
 
             auto task_result = task->function_pointer(*task);
+            task->scheduler_state = task_result.status;
 
-            if (task_result.result_status == BLOCKED) {
+            if (task->scheduler_state == BLOCKED) {
                 virtual_clock.advance(task_result.execution_duration);
                 task->wake_up_time = task_result.wait_duration +  virtual_clock.get_timestamp();
                 return;
             }
 
-            if (task_result.result_status == COMPLETED) {
+            if (task->scheduler_state == COMPLETED) {
                 virtual_clock.advance(task_result.execution_duration);
                 auto end = virtual_clock.get_timestamp();
                 measure_performance(task, task->first_start_time, end);
@@ -150,7 +152,7 @@ void Scheduler::update_task(task_t *task) {
     task->scheduler_state = SCHEDULER_WAITING_RELEASE;
     task->fsm_state = FSM_WAITING_RELEASE;
 
-    task->task_result.result_status = SCHEDULER_WAITING_RELEASE;
+    task->task_result.status = SCHEDULER_WAITING_RELEASE;
     task->task_result.execution_duration = std::chrono::microseconds(0);
     task->task_result.wait_duration = std::chrono::microseconds(0);
 }
@@ -227,9 +229,9 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
 }
 
 void Scheduler::log_states(task_t *task, Scheduler_State new_state) {
-    task->task_result.result_status = new_state;
+    task->scheduler_state = new_state;
     const char *state_name;
-    switch (task->task_result.result_status) {
+    switch (task->scheduler_state) {
         case SCHEDULER_WAITING_RELEASE:
             state_name = "WAITING_RELEASE";
             break;
@@ -262,14 +264,14 @@ void Scheduler::log_states(task_t *task, Scheduler_State new_state) {
 task_t* Scheduler::find_ready(std::chrono::microseconds now) {
 
     for (task_t *task : tasks) {
-        if (task->task_result.result_status == RUNNING) continue;
-        if (task->task_result.result_status == COMPLETED) continue;
+        if (task->scheduler_state == RUNNING) continue;
+        if (task->scheduler_state == COMPLETED) continue;
         if (
-            (now >= task->next_release && task->task_result.result_status == SCHEDULER_WAITING_RELEASE) ||
-            (now >= task->wake_up_time && task->task_result.result_status == BLOCKED) ||
-            (now >= task->wake_up_time && task->task_result.result_status == SLEEPING)
+            (now >= task->next_release && task->scheduler_state == SCHEDULER_WAITING_RELEASE) ||
+            (now >= task->wake_up_time && task->scheduler_state == BLOCKED) ||
+            (now >= task->wake_up_time && task->scheduler_state == SLEEPING)
             ) {
-            task->task_result.result_status = READY;
+            task->scheduler_state = READY;
             return task;
         }
     }
@@ -281,13 +283,13 @@ std::chrono::microseconds Scheduler::find_earliest_release() {
     std::chrono::microseconds smallest_release = std::chrono::microseconds::max();
 
     for (auto &task : tasks) {
-        if (task->task_result.result_status == SCHEDULER_WAITING_RELEASE) {
+        if (task->task_result.status == SCHEDULER_WAITING_RELEASE) {
             if (task->next_release < smallest_release) {
                 smallest_release = task->next_release;
             }
         }
 
-        if (task->task_result.result_status == BLOCKED || task->task_result.result_status == SLEEPING) {
+        if (task->task_result.status == BLOCKED || task->task_result.status == SLEEPING) {
             if (task->wake_up_time > std::chrono::microseconds(0) && task->wake_up_time < smallest_release) {
                 smallest_release = task->wake_up_time;
             }
