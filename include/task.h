@@ -76,6 +76,7 @@ struct task_t {
     int priority;
     int deadline_misses;
     const char *task_name;
+    bool job_active;
 
     Scheduler_State scheduler_state;
     FSM_State fsm_state;
@@ -86,6 +87,7 @@ struct task_t {
     std:: chrono::microseconds relative_deadline{};
     std:: chrono::microseconds absolute_deadline{};
     std:: chrono::microseconds next_release{};
+
     std:: chrono::microseconds execution_duration = {};
     std:: chrono::microseconds current_job_release = {};
     std:: chrono::microseconds wake_up_time = {};
@@ -97,35 +99,6 @@ struct task_t {
     Task_Result (*function_pointer)(task_t &task); // pointer to function that takes a task reference and returns a Task_Result
     record_t record;
     Task_Result task_result;
-
-    task_t() {
-        task_id = -1;
-        total_executions = 0;
-        priority = -1;
-        deadline_misses = 0;
-        task_name = "";
-
-        scheduler_state = SCHEDULER_WAITING_RELEASE;
-        fsm_state = FSM_WAITING_RELEASE;
-
-        original_release = std::chrono::microseconds(0);
-
-        period = std::chrono::microseconds(0);
-        relative_deadline = std::chrono::microseconds(0);
-        absolute_deadline = std::chrono::microseconds(0);
-        next_release = std::chrono::microseconds(0);
-        execution_duration = std::chrono::microseconds(0);
-        current_job_release = std::chrono::microseconds(0);
-        wake_up_time = std::chrono::microseconds(0);
-        first_start_time = std::chrono::microseconds(0);
-        accumulated_cpu_execution = std::chrono::microseconds(0);
-        accumulated_blocked_time = std::chrono::microseconds(0);
-        accumulated_ready_time = std::chrono::microseconds(0);
-
-        function_pointer = nullptr;
-        record = {};
-        task_result = {};
-    }
 
     task_t(
         int passed_id,
@@ -140,6 +113,7 @@ struct task_t {
         priority = passed_priority;
         deadline_misses = 0;
         task_name = passed_name;
+        job_active = false;
 
         scheduler_state = SCHEDULER_WAITING_RELEASE;
         fsm_state = FSM_WAITING_RELEASE;
@@ -167,6 +141,7 @@ struct task_t {
     void reset() {
         total_executions = 0;
         deadline_misses = 0;
+        job_active = false;
 
         next_release = original_release;
         absolute_deadline = next_release + relative_deadline;

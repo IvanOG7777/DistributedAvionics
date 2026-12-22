@@ -18,10 +18,12 @@ Task_Result sensor_task(task_t &task) {
 Task_Result communication_task(task_t &task) {
 
     if (task.fsm_state == SEND_REQUEST) {
-        std:: cout << "Sending Communication Request" << std:: endl;
 
         task.fsm_state = WAIT_RESPONSE;
 
+        std:: cout << "Sending Communication Request" << std:: endl;
+
+        task.wake_up_time = std::chrono::microseconds(25000);
         task.task_result.result_status = BLOCKED;
         task.task_result.execution_duration = std::chrono::microseconds(2000);
         task.task_result.wait_duration = std::chrono::microseconds(25000);
@@ -30,9 +32,10 @@ Task_Result communication_task(task_t &task) {
     }
 
     if (task.fsm_state == WAIT_RESPONSE) {
-        std:: cout << "Communication task has executed" << std:: endl;
 
         task.fsm_state = PROCESS_RESPONSE;
+
+        std:: cout << "Communication task has executed" << std:: endl;
 
         task.task_result.result_status = COMPLETED;
         task.task_result.execution_duration = std::chrono::microseconds(3000);
