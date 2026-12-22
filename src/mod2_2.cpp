@@ -77,10 +77,6 @@ int main() {
         std::chrono::microseconds(0)
         );
 
-
-    // // sensor.execution_duration = std::chrono::microseconds(2000);
-    // communication.current_job_release = std::chrono::microseconds(2000);
-
     scheduler.register_task(sensor, sensor_task);
     scheduler.register_task(communication, communication_task);
 
