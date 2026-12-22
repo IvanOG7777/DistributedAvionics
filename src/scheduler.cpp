@@ -100,42 +100,37 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         return;
     }
 
-    if (task->job_active == false && task->task_result.result_status == READY) {
-        auto start = virtual_clock.get_timestamp();
-        task->job_active = true;
+    if (task->task_result.result_status == READY) {
 
-        task->first_start_time = start;
-        log_states(task, RUNNING);
-        task->fsm_state = SEND_REQUEST;
+        if (task->job_active == false) {
+            auto start = virtual_clock.get_timestamp();
+            task->job_active = true;
 
-        auto task_result = task->function_pointer(*task);
+            task->first_start_time = start;
+            log_states(task, RUNNING);
 
-        if (task_result.result_status == BLOCKED) {
-            virtual_clock.advance(task_result.execution_duration);
-            task->wake_up_time += virtual_clock.get_timestamp();
-            return;
+            auto task_result = task->function_pointer(*task);
         }
 
-        if (task_result.result_status == COMPLETED) {
-            virtual_clock.advance(task_result.execution_duration);
-            auto end = virtual_clock.get_timestamp();
-            measure_performance(task, task->first_start_time, end);
-            log_states(task, COMPLETED);
-            update_task(task);
-            return;
+        if (task->job_active == true) {
+
+            auto task_result = task->function_pointer(*task);
+
+            if (task_result.result_status == BLOCKED) {
+                virtual_clock.advance(task_result.execution_duration);
+                task->wake_up_time = task_result.wait_duration +  virtual_clock.get_timestamp();
+                return;
+            }
+
+            if (task_result.result_status == COMPLETED) {
+                virtual_clock.advance(task_result.execution_duration);
+                auto end = virtual_clock.get_timestamp();
+                measure_performance(task, task->first_start_time, end);
+                log_states(task, COMPLETED);
+                update_task(task);
+                return;
+            }
         }
-    }
-
-    if (task->job_active == true && task->task_result.result_status == READY) {
-        auto end = virtual_clock.get_timestamp();
-
-        log_states(task, RUNNING);
-
-        auto task_result = task->function_pointer(*task);
-        virtual_clock.advance(task_result.execution_duration);
-
-        measure_performance(task, task->first_start_time, end);
-        update_task(task);
     }
 }
 
@@ -209,9 +204,11 @@ void Scheduler::generate_report(task_t& task) {
 }
 
 void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds start, std::chrono::microseconds end) {
+
     auto response_time = end - task->next_release;
     auto latency = start - task->next_release;
-    auto execution_time = end - start;
+
+    auto execution_time = task->accumulated_cpu_execution;
 
     task->record.release_times.emplace_back(task->next_release);
     task->record.start_times.emplace_back(start);

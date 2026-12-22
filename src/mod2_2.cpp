@@ -8,14 +8,20 @@
 #include  "../include/task.h"
 
 Task_Result sensor_task(task_t &task) {
+    if (task.job_active) task.fsm_state = SEND_REQUEST;
+
     task.task_result.result_status = COMPLETED;
     task.task_result.execution_duration = std::chrono::microseconds(2000);
     task.task_result.wait_duration = std::chrono::microseconds(0);
+
+    task.accumulated_cpu_execution += task.task_result.execution_duration;
 
     return task.task_result;
 }
 
 Task_Result communication_task(task_t &task) {
+
+    if (task.job_active) task.fsm_state = SEND_REQUEST;
 
     if (task.fsm_state == SEND_REQUEST) {
 
@@ -23,10 +29,11 @@ Task_Result communication_task(task_t &task) {
 
         std:: cout << "Sending Communication Request" << std:: endl;
 
-        task.wake_up_time = std::chrono::microseconds(25000);
         task.task_result.result_status = BLOCKED;
         task.task_result.execution_duration = std::chrono::microseconds(2000);
         task.task_result.wait_duration = std::chrono::microseconds(25000);
+
+        task.accumulated_cpu_execution += task.task_result.execution_duration;
 
         return task.task_result;
     }
@@ -41,8 +48,12 @@ Task_Result communication_task(task_t &task) {
         task.task_result.execution_duration = std::chrono::microseconds(3000);
         task.task_result.wait_duration = std::chrono::microseconds(0);
 
+        task.accumulated_cpu_execution += task.task_result.execution_duration;
+
         return task.task_result;
     }
+
+    return task.task_result;
 }
 
 int main() {
