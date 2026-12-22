@@ -8,6 +8,7 @@
 #include  "../include/task.h"
 
 Task_Result sensor_task(task_t &task) {
+    if (task.job_active == false) return task.task_result;
     if (task.job_active) task.fsm_state = SEND_REQUEST;
 
     task.task_result.status = COMPLETED;
@@ -20,7 +21,7 @@ Task_Result sensor_task(task_t &task) {
 }
 
 Task_Result communication_task(task_t &task) {
-
+    if (task.job_active == false) return task.task_result;
     if (task.job_active && task.fsm_state == FSM_WAITING_RELEASE) task.fsm_state = SEND_REQUEST;
 
     if (task.fsm_state == SEND_REQUEST) {

@@ -38,7 +38,7 @@ void Scheduler::register_task(task_t& task, Task_Result (*function_pointer)(task
     }
 
     task.function_pointer = function_pointer;
-    task.fsm_state = WAIT_RESPONSE;
+    task.fsm_state = FSM_WAITING_RELEASE;
     task.scheduler_state = SCHEDULER_WAITING_RELEASE;
     tasks.emplace_back(&task);
 }
@@ -114,6 +114,7 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         }
 
         if (task->job_active == true) {
+            task->job_active = false;
 
             auto task_result = task->function_pointer(*task);
             task->scheduler_state = task_result.status;
