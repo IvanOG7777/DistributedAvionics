@@ -15,9 +15,6 @@ Task_Result sensor_task(task_t &task) {
     task.task_result.execution_duration = std::chrono::microseconds(2000);
     task.task_result.wait_duration = std::chrono::microseconds(0);
 
-    task.accumulated_cpu_execution += task.task_result.execution_duration;
-    task.accumulated_blocked_time += task.task_result.wait_duration;
-
     return task.task_result;
 }
 
@@ -34,9 +31,6 @@ Task_Result communication_task(task_t &task) {
         task.task_result.status = BLOCKED;
         task.task_result.execution_duration = std::chrono::microseconds(2000);
         task.task_result.wait_duration = std::chrono::microseconds(25000);
-
-        task.accumulated_cpu_execution += task.task_result.execution_duration;
-        task.accumulated_blocked_time += task.task_result.wait_duration;
 
         return task.task_result;
     }

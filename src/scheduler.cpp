@@ -112,11 +112,17 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         task->scheduler_state = task_result.status;
         virtual_clock.advance(task->task_result.execution_duration);
         task->wake_up_time = virtual_clock.get_timestamp() + task_result.wait_duration;
+        task->accumulated_cpu_execution += task->task_result.execution_duration;
+        task->accumulated_blocked_time += task->task_result.wait_duration;
     }
 
     if (task->task_result.status == BLOCKED && virtual_clock.get_timestamp() >= task->wake_up_time) {
         auto task_result = task->function_pointer(*task);
+        virtual_clock.advance(task->task_result.execution_duration);
         task->scheduler_state = task_result.status;
+        task->wake_up_time = virtual_clock.get_timestamp() + task_result.wait_duration;
+        task->accumulated_cpu_execution += task->task_result.execution_duration;
+        task->accumulated_blocked_time += task->task_result.wait_duration;
     }
 
     if (task->task_result.status == COMPLETED) {
@@ -163,6 +169,10 @@ void Scheduler::generate_report(task_t& task) {
     std:: chrono::microseconds max_response_time = std::chrono::microseconds(0);
     std:: chrono::microseconds average_response_time = std::chrono::microseconds(0);
 
+    std:: chrono::microseconds max_blocked_time = std::chrono::microseconds(0);
+    std:: chrono::microseconds average_blocked_time = std::chrono::microseconds(0);
+    std:: chrono::microseconds total_block_time = std::chrono::microseconds(0);
+
     for (int i = 0; i < task.total_executions; i++) {
         if (task.record.deadline_miss_durations[i] >= max_deadline_miss) {
             max_deadline_miss = task.record.deadline_miss_durations[i];
@@ -176,11 +186,17 @@ void Scheduler::generate_report(task_t& task) {
         if (task.record.response_times[i] > max_response_time) {
             max_response_time = task.record.response_times[i];
         }
+        if (task.record.blocked_times[i] > max_blocked_time) {
+            max_blocked_time = task.record.blocked_times[i];
+        }
 
         average_latency += task.record.latencies[i];
         average_execution += task.record.execution_times[i];
         average_deadline_miss += task.record.deadline_miss_durations[i];
         average_response_time += task.record.response_times[i];
+        average_blocked_time += task.record.blocked_times[i];
+
+        total_block_time += task.record.blocked_times[i];
     }
 
     if (task.total_executions > 0) {
@@ -212,7 +228,9 @@ void Scheduler::generate_report(task_t& task) {
     std:: cout << "Average response time: " << average_response_time << std:: endl;
     std:: cout << std:: endl;
 
-    std:: cout << "Blocked time: " << task.accumulated_blocked_time << std:: endl;
+    std:: cout << "Max blocked time: " << max_blocked_time << std:: endl;
+    std:: cout << "Average blocked time: " << average_blocked_time << std:: endl;
+    std:: cout << "Total blocked time: " << total_block_time << std:: endl;
 
     std:: cout << "Deadline miss count: " << task.deadline_misses << std:: endl;
     std:: cout << "Max deadline time: " << max_deadline_miss << std:: endl;
@@ -225,7 +243,6 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
     auto response_time = end - task->next_release;
     auto latency = start - task->next_release;
     auto execution_time = task->accumulated_cpu_execution;
-    auto blocked_time = end - task->wake_up_time; // needs a fix wrong variables wrong time
 
     task->record.release_times.emplace_back(task->next_release);
     task->record.start_times.emplace_back(start);
@@ -233,7 +250,7 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
     task->record.latencies.emplace_back(latency);
     task->record.response_times.emplace_back(response_time);
     task->record.execution_times.emplace_back(execution_time);
-    task->accumulated_blocked_time += blocked_time;
+    task->record.blocked_times.emplace_back(task->accumulated_blocked_time);
 
     if (end > task->absolute_deadline) {
         std:: chrono::microseconds overdue = end - task->absolute_deadline;

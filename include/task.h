@@ -30,7 +30,8 @@ struct record_t {
     std:: vector<std::chrono::microseconds> latencies;
     std:: vector<std::chrono::microseconds> response_times;
     std:: vector<std::chrono::microseconds> execution_times;
-    std:: vector<std:: chrono::microseconds> deadline_miss_durations;
+    std:: vector<std::chrono::microseconds> deadline_miss_durations;
+    std:: vector<std::chrono::microseconds> blocked_times;
 
     record_t () {
         release_times.reserve(256);
@@ -40,6 +41,7 @@ struct record_t {
         response_times.reserve(256);
         execution_times.reserve(256);
         deadline_miss_durations.reserve(256);
+        blocked_times.reserve(256);
     }
 
     void resize_vectors(int size) {
@@ -50,6 +52,7 @@ struct record_t {
         response_times.reserve(size);
         execution_times.reserve(size);
         deadline_miss_durations.reserve(size);
+        blocked_times.reserve(256);
     }
 
     void clear_record() {
@@ -60,6 +63,7 @@ struct record_t {
         response_times.clear();
         execution_times.clear();
         deadline_miss_durations.clear();
+        blocked_times.clear();
     }
 };
 
