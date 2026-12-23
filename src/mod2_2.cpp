@@ -8,8 +8,6 @@
 #include  "../include/task.h"
 
 Task_Result sensor_task(task_t &task) {
-    if (task.job_active == false) return task.task_result;
-    if (task.job_active) task.fsm_state = SEND_REQUEST;
 
     task.task_result.status = COMPLETED;
     task.task_result.execution_duration = std::chrono::microseconds(2000);
@@ -19,35 +17,38 @@ Task_Result sensor_task(task_t &task) {
 }
 
 Task_Result communication_task(task_t &task) {
-    if (task.job_active == false) return task.task_result;
-    if (task.job_active && task.fsm_state == FSM_WAITING_RELEASE) task.fsm_state = SEND_REQUEST;
+    if (task.fsm_state == FSM_WAITING_RELEASE) task.fsm_state = SEND_REQUEST;
 
-    if (task.fsm_state == SEND_REQUEST) {
+    switch (task.fsm_state) {
+        case SEND_REQUEST:
+            std:: cout << "Sending Communication Request" << std:: endl;
 
-        task.fsm_state = WAIT_RESPONSE;
+            task.task_result.status = BLOCKED;
+            task.task_result.execution_duration = std::chrono::microseconds(2000);
+            task.task_result.wait_duration = std::chrono::microseconds(10000);
 
-        std:: cout << "Sending Communication Request" << std:: endl;
+            task.fsm_state = PROCESS_ACKNOWLEDGMENT;
+            break;
+        case PROCESS_ACKNOWLEDGMENT:
+            std:: cout << "Processing Communication Acknowledgement" << std:: endl;
 
-        task.task_result.status = BLOCKED;
-        task.task_result.execution_duration = std::chrono::microseconds(2000);
-        task.task_result.wait_duration = std::chrono::microseconds(25000);
+            task.task_result.status = BLOCKED;
+            task.task_result.execution_duration = std::chrono::microseconds(1000);
+            task.task_result.wait_duration = std::chrono::microseconds(15000);
+            task.fsm_state = WAIT_RESPONSE;
+            break;
 
-        return task.task_result;
-    }
+        case WAIT_RESPONSE:
+            std:: cout << "Communication task has executed" << std:: endl;
 
-    if (task.fsm_state == WAIT_RESPONSE) {
-
-        task.fsm_state = PROCESS_RESPONSE;
-
-        std:: cout << "Communication task has executed" << std:: endl;
-
-        task.task_result.status = COMPLETED;
-        task.task_result.execution_duration = std::chrono::microseconds(3000);
-        task.task_result.wait_duration = std::chrono::microseconds(0);
-
-        task.accumulated_cpu_execution += task.task_result.execution_duration;
-
-        return task.task_result;
+            task.task_result.execution_duration = std::chrono::microseconds(3000);
+            task.task_result.wait_duration = std::chrono::microseconds(0);
+            task.task_result.status = COMPLETED;
+            break;
+         default:
+            task.task_result.execution_duration = std::chrono::microseconds(0);
+            task.task_result.wait_duration = std::chrono::microseconds(0);
+            task.task_result.status = ERROR;
     }
 
     return task.task_result;
@@ -77,7 +78,7 @@ int main() {
     scheduler.register_task(sensor, sensor_task);
     scheduler.register_task(communication, communication_task);
 
-    scheduler.run_simulation(std::chrono::microseconds(50000));
+    scheduler.run_simulation(std::chrono::microseconds(500000));
 
     std:: cout << std:: endl;
     Scheduler::generate_report(sensor);

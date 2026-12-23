@@ -204,6 +204,7 @@ void Scheduler::generate_report(task_t& task) {
         average_execution /= task.total_executions;
         average_deadline_miss /= task.total_executions;
         average_response_time /= task.total_executions;
+        average_blocked_time /= task.total_executions;
     }
 
     std::cout << "Id: " << task.task_id << std::endl;
@@ -297,12 +298,12 @@ void Scheduler::log_states(task_t *task, Scheduler_State new_state) {
 task_t* Scheduler::find_ready(std::chrono::microseconds now) {
 
     for (task_t *task : tasks) {
-        if (task->scheduler_state == RUNNING) continue;
-        if (task->scheduler_state == COMPLETED) continue;
+        if (task->task_result.status == RUNNING) continue;
+        if (task->task_result.status == COMPLETED) continue;
         if (
-            (now >= task->next_release && task->scheduler_state == SCHEDULER_WAITING_RELEASE) ||
-            (now >= task->wake_up_time && task->scheduler_state == BLOCKED) ||
-            (now >= task->wake_up_time && task->scheduler_state == SLEEPING)
+            (now >= task->next_release && task->task_result.status == SCHEDULER_WAITING_RELEASE) ||
+            (now >= task->wake_up_time && task->task_result.status == BLOCKED) ||
+            (now >= task->wake_up_time && task->task_result.status == SLEEPING)
             ) {
             task->scheduler_state = READY;
             return task;

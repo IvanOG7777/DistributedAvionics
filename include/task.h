@@ -14,6 +14,7 @@ enum Scheduler_State {
     YIELDED,
     SLEEPING,
     COMPLETED,
+    ERROR,
 };
 
 enum FSM_State {
@@ -21,6 +22,7 @@ enum FSM_State {
     SEND_REQUEST,
     WAIT_RESPONSE,
     PROCESS_RESPONSE,
+    PROCESS_ACKNOWLEDGMENT,
 };
 
 struct record_t {
