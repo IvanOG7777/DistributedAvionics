@@ -114,8 +114,8 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         }
 
         if (task->job_active == true) {
-            task->job_active = false;
 
+            // TODO: Fix this. Its allowing for communication to enter task again even if its blocked
             auto task_result = task->function_pointer(*task);
             task->scheduler_state = task_result.status;
 
@@ -160,49 +160,72 @@ void Scheduler::update_task(task_t *task) {
 
 void Scheduler::generate_report(task_t& task) {
 
-
-    std:: chrono::microseconds average_latency = std::chrono::microseconds(0);
     std:: chrono::microseconds max_latency = std::chrono::microseconds(0);
-    std:: chrono::microseconds average_execution = std::chrono::microseconds(0);
+    std:: chrono::microseconds average_latency = std::chrono::microseconds(0);
+
     std:: chrono::microseconds max_execution = std::chrono::microseconds(0);
-    std:: chrono::microseconds average_deadline_miss = std::chrono::microseconds(0);
+    std:: chrono::microseconds average_execution = std::chrono::microseconds(0);
+
     std:: chrono::microseconds max_deadline_miss = std::chrono::microseconds(0);
+    std:: chrono::microseconds average_deadline_miss = std::chrono::microseconds(0);
+
+    std:: chrono::microseconds max_response_time = std::chrono::microseconds(0);
+    std:: chrono::microseconds average_response_time = std::chrono::microseconds(0);
 
     for (int i = 0; i < task.total_executions; i++) {
         if (task.record.deadline_miss_durations[i] >= max_deadline_miss) {
             max_deadline_miss = task.record.deadline_miss_durations[i];
         }
-        if (task.record.latencies[i] >= max_latency) {
+        if (task.record.latencies[i] > max_latency) {
             max_latency = task.record.latencies[i];
         }
-        if (task.record.execution_times[i] >= max_execution) {
+        if (task.record.execution_times[i] > max_execution) {
             max_execution = task.record.execution_times[i];
+        }
+        if (task.record.response_times[i] > max_response_time) {
+            max_response_time = task.record.response_times[i];
         }
 
         average_latency += task.record.latencies[i];
         average_execution += task.record.execution_times[i];
         average_deadline_miss += task.record.deadline_miss_durations[i];
+        average_response_time += task.record.response_times[i];
     }
 
     if (task.total_executions > 0) {
         average_latency /= task.total_executions;
         average_execution /= task.total_executions;
         average_deadline_miss /= task.total_executions;
+        average_response_time /= task.total_executions;
     }
 
     std::cout << "Id: " << task.task_id << std::endl;
     std::cout << "Name: " << task.task_name << std::endl;
     std::cout << "Period: " << task.period << std::endl;
-    std::cout << "Relative Deadline: " << task.relative_deadline << std::endl;
-    std::cout << "Release Time: " << task.next_release << std::endl;
-    std::cout << "Total Executions: " << task.total_executions << std::endl;
-    std:: cout << "Max Latency: " << max_latency << std:: endl;
-    std:: cout << "Max Execution: " << max_execution << std:: endl;
-    std:: cout << "Max Deadline: " << max_deadline_miss << std:: endl;
-    std:: cout << "Average Latency: " << average_latency << std:: endl;
-    std:: cout << "Average Execution: " << average_execution << std:: endl;
-    std:: cout << "Average Deadline: " << average_deadline_miss << std:: endl;
-    std:: cout << "Deadlines misses: " << task.deadline_misses << std:: endl;
+    std::cout << std:: endl;
+
+    std::cout << "Release time: " << task.next_release << std::endl;
+    std::cout << "Relative deadline: " << task.relative_deadline << std::endl;
+    std::cout << "Total executions: " << task.total_executions << std::endl;
+    std::cout << std:: endl;
+
+    std:: cout << "Max latency time: " << max_latency << std:: endl;
+    std:: cout << "Average latency time: " << average_latency << std:: endl;
+    std:: cout << std:: endl;
+
+    std:: cout << "Max execution time: " << max_execution << std:: endl;
+    std:: cout << "Average execution time: " << average_execution << std:: endl;
+    std:: cout << std:: endl;
+
+    std:: cout << "Max response time: " << max_response_time << std:: endl;
+    std:: cout << "Average response time: " << average_response_time << std:: endl;
+    std:: cout << std:: endl;
+
+    std:: cout << "Blocked time: " << task.accumulated_blocked_time << std:: endl;
+
+    std:: cout << "Deadline miss count: " << task.deadline_misses << std:: endl;
+    std:: cout << "Max deadline time: " << max_deadline_miss << std:: endl;
+    std:: cout << "Average deadline time: " << average_deadline_miss << std:: endl;
     std::cout << std::endl;
 }
 
@@ -210,8 +233,8 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
 
     auto response_time = end - task->next_release;
     auto latency = start - task->next_release;
-
     auto execution_time = task->accumulated_cpu_execution;
+    auto blocked_time = end - task->wake_up_time;
 
     task->record.release_times.emplace_back(task->next_release);
     task->record.start_times.emplace_back(start);
@@ -219,6 +242,7 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
     task->record.latencies.emplace_back(latency);
     task->record.response_times.emplace_back(response_time);
     task->record.execution_times.emplace_back(execution_time);
+    task->accumulated_blocked_time += blocked_time;
 
     if (end > task->absolute_deadline) {
         std:: chrono::microseconds overdue = end - task->absolute_deadline;

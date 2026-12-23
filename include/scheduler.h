@@ -30,8 +30,9 @@ public:
     void execute_task_simulation(std::chrono::microseconds now, std::chrono::microseconds run_time);
 
     void update_task(task_t *task);
-    void generate_report(task_t &task);
-    void measure_performance(task_t *task, std:: chrono::microseconds start, std::chrono::microseconds end);
+    static void generate_report(task_t &task);
+
+    static void measure_performance(task_t *task, std:: chrono::microseconds start, std::chrono::microseconds end);
     void log_states(task_t *task, Scheduler_State new_state);
 
     task_t *find_ready(std:: chrono::microseconds now);

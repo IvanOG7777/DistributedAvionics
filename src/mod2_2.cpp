@@ -16,6 +16,7 @@ Task_Result sensor_task(task_t &task) {
     task.task_result.wait_duration = std::chrono::microseconds(0);
 
     task.accumulated_cpu_execution += task.task_result.execution_duration;
+    task.accumulated_blocked_time += task.task_result.wait_duration;
 
     return task.task_result;
 }
@@ -35,6 +36,7 @@ Task_Result communication_task(task_t &task) {
         task.task_result.wait_duration = std::chrono::microseconds(25000);
 
         task.accumulated_cpu_execution += task.task_result.execution_duration;
+        task.accumulated_blocked_time += task.task_result.wait_duration;
 
         return task.task_result;
     }
@@ -84,9 +86,9 @@ int main() {
     scheduler.run_simulation(std::chrono::microseconds(50000));
 
     std:: cout << std:: endl;
-    scheduler.generate_report(sensor);
+    Scheduler::generate_report(sensor);
     std:: cout << std:: endl;
-    scheduler.generate_report(communication);
+    Scheduler::generate_report(communication);
 
 
     return 0;
