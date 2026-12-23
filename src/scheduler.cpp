@@ -100,40 +100,31 @@ void Scheduler::execute_task_simulation(std::chrono::microseconds now, std::chro
         return;
     }
 
-    if (task->scheduler_state == READY) {
+    if (task->scheduler_state == READY && task->job_active == false) {
+        auto start = virtual_clock.get_timestamp();
+        task->job_active = true;
 
-        if (task->job_active == false) {
-            auto start = virtual_clock.get_timestamp();
-            task->job_active = true;
+        task->first_start_time = start;
+        log_states(task, RUNNING);
 
-            task->first_start_time = start;
-            log_states(task, RUNNING);
+        auto task_result = task->function_pointer(*task);
 
-            auto task_result = task->function_pointer(*task);
-            task->scheduler_state = task_result.status;
-        }
+        task->scheduler_state = task_result.status;
+        virtual_clock.advance(task->task_result.execution_duration);
+        task->wake_up_time = virtual_clock.get_timestamp() + task_result.wait_duration;
+    }
 
-        if (task->job_active == true) {
+    if (task->task_result.status == BLOCKED && virtual_clock.get_timestamp() >= task->wake_up_time) {
+        auto task_result = task->function_pointer(*task);
+        task->scheduler_state = task_result.status;
+    }
 
-            // TODO: Fix this. Its allowing for communication to enter task again even if its blocked
-            auto task_result = task->function_pointer(*task);
-            task->scheduler_state = task_result.status;
-
-            if (task->scheduler_state == BLOCKED) {
-                virtual_clock.advance(task_result.execution_duration);
-                task->wake_up_time = task_result.wait_duration +  virtual_clock.get_timestamp();
-                return;
-            }
-
-            if (task->scheduler_state == COMPLETED) {
-                virtual_clock.advance(task_result.execution_duration);
-                auto end = virtual_clock.get_timestamp();
-                measure_performance(task, task->first_start_time, end);
-                log_states(task, COMPLETED);
-                update_task(task);
-                return;
-            }
-        }
+    if (task->task_result.status == COMPLETED) {
+        auto end = virtual_clock.get_timestamp();
+        measure_performance(task, task->first_start_time, end);
+        log_states(task, COMPLETED);
+        update_task(task);
+        return;
     }
 }
 
@@ -234,7 +225,7 @@ void Scheduler::measure_performance(task_t *task, std:: chrono::microseconds sta
     auto response_time = end - task->next_release;
     auto latency = start - task->next_release;
     auto execution_time = task->accumulated_cpu_execution;
-    auto blocked_time = end - task->wake_up_time;
+    auto blocked_time = end - task->wake_up_time; // needs a fix wrong variables wrong time
 
     task->record.release_times.emplace_back(task->next_release);
     task->record.start_times.emplace_back(start);
