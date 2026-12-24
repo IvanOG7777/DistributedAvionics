@@ -8,7 +8,7 @@ add_executable(main
         include/clock.h
 
         src/clock.cpp
-        src/main.cpp
+        moduleMains/main.cpp
 )
 
 add_executable(mod2_1
@@ -21,7 +21,7 @@ add_executable(mod2_1
         src/virtual_clock.cpp
         src/clock.cpp
         src/scheduler.cpp
-        src/mod2_1.cpp
+        moduleMains/mod2_1.cpp
 )
 
 add_executable(mod2_2
@@ -34,5 +34,13 @@ add_executable(mod2_2
         src/virtual_clock.cpp
         src/clock.cpp
         src/scheduler.cpp
-        src/mod2_2.cpp
+        moduleMains/mod2_2.cpp
+)
+
+add_executable(mod3_1
+
+        include/packet.h
+        src/packet.cpp
+
+        moduleMains/mod3_1.cpp
 )

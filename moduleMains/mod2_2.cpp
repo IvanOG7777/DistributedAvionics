@@ -5,7 +5,7 @@
 #include <iostream>
 
 #include "../include/scheduler.h"
-#include  "../include/task.h"
+#include "../include/task.h"
 
 Task_Result sensor_task(task_t &task) {
 
