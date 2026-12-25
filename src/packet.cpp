@@ -84,8 +84,8 @@ packet_t deserialization(std::vector<uint8_t> &serialized) {
 
 Packet_Result stream_packet(uint8_t &sent_byte, packet_t &packet) {
 
-    if (packet.fsm_state == IN_PROGRESS) {
-        switch (packet.state) {
+    if (packet.packet_result.fsm_state == IN_PROGRESS) {
+        switch (packet.packet_result.state) {
             case WAIT_START:
                 if (sent_byte != 0xAA) {
                     packet.packet_result.state = WAIT_START;
@@ -93,7 +93,7 @@ Packet_Result stream_packet(uint8_t &sent_byte, packet_t &packet) {
                     return packet.packet_result;
                 }
                 packet.start = sent_byte;
-                packet.state = READ_TYPE;
+                packet.packet_result.state = READ_TYPE;
                 break;
             case READ_TYPE:
                 if (sent_byte < 0x01 || sent_byte > 0x05) {
@@ -102,7 +102,8 @@ Packet_Result stream_packet(uint8_t &sent_byte, packet_t &packet) {
                     return packet.packet_result;
                 }
                 packet.message_type = sent_byte;
-                packet.state = READ_LENGTH;
+                packet.packet_result.state = READ_LENGTH;
+                packet.packet_result.state = READ_LENGTH;
                 break;
             case READ_LENGTH:
                 if (sent_byte > 0x10) {
@@ -110,16 +111,28 @@ Packet_Result stream_packet(uint8_t &sent_byte, packet_t &packet) {
                     packet.packet_result.fsm_state = INVALID;
                     return packet.packet_result;
                 }
-                packet.payload_length = sent_byte;
-                packet.state = READ_PAYLOAD;
-                break;
-            case READ_PAYLOAD:
-                if (packet.payload_index > packet.payload_length) {
+                if (sent_byte == 0x00) {
                     packet.packet_result.state = PACKET_COMPLETE;
                     packet.packet_result.fsm_state = COMPLETE;
                     return packet.packet_result;
                 }
+                packet.payload_length = sent_byte;
+                packet.packet_result.state = READ_PAYLOAD;
+                break;
+            case READ_PAYLOAD:
+                if (packet.payload_index > 15) {
+                    packet.packet_result.state = PACKET_ERROR;
+                    packet.packet_result.fsm_state = FSM_ERROR;
+                    return packet.packet_result;
+                }
                 packet.payload_bytes[packet.payload_index++] = sent_byte;
+
+                if (packet.payload_index >= packet.payload_length) {
+                    packet.packet_result.fsm_state = COMPLETE;
+                    packet.packet_result.state = PACKET_COMPLETE;
+                    packet.packet_result.state = PACKET_COMPLETE;
+                    return packet.packet_result;
+                }
                 break;
             default:
                 packet.packet_result.state = PACKET_ERROR;
