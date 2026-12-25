@@ -17,7 +17,7 @@ enum Scheduler_State {
     ERROR,
 };
 
-enum FSM_State {
+enum Task_FSM_State {
     FSM_WAITING_RELEASE,
     SEND_REQUEST,
     WAIT_RESPONSE,
@@ -84,7 +84,7 @@ struct task_t {
     bool job_active;
 
     Scheduler_State scheduler_state;
-    FSM_State fsm_state;
+    Task_FSM_State fsm_state;
 
     std:: chrono::microseconds original_release = {};
 
