@@ -10,14 +10,18 @@
 #include <vector>
 
 struct packet_t {
-    int16_t start;
-    int16_t message_type;
-    int16_t payload_length;
-    std::vector<int16_t> payload_bytes;
+    uint8_t start;
+    int8_t message_type;
+    int8_t payload_length;
+    int8_t *payload_bytes;
 
     packet_t();
+    ~packet_t();
 };
 
-std::vector<int16_t> serialization(packet_t &packet);
+std::vector<int8_t> serialization(packet_t &packet);
+packet_t &deserialization(std::vector<int8_t> &serialized);
+
+void print_packet(packet_t &packet);
 
 #endif //DISTRIBUTEDAVIONICS_PACKET_H

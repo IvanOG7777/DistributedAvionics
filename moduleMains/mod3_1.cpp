@@ -14,10 +14,18 @@ int main() {
     packet.payload_bytes.emplace_back(0x40);
     packet.payload_bytes.emplace_back(0x30);
 
+    print_packet(packet);
+
     auto serialized = serialization(packet);
 
     for (auto &byte : serialized) {
         std:: cout << byte << " ";
     }
     std:: cout << std:: endl;
+
+    auto new_packet = deserialization(serialized);
+
+    print_packet(new_packet);
+
+    return 0;
 }
