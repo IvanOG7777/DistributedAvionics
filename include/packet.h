@@ -24,40 +24,36 @@ enum packet_state {
     READ_LENGTH,
     READ_PAYLOAD,
     PACKET_COMPLETE,
-    PACKET_ERROR
 };
 
-enum Packet_FSM_State {
+enum packet_FSM_State {
     IN_PROGRESS,
     COMPLETE,
     INVALID,
-    FSM_ERROR
+    FSM_ERROR,
 };
 
-struct Packet_Result {
-    packet_state state = WAIT_START;
-    Packet_FSM_State fsm_state = IN_PROGRESS;
+struct packet_result {
+    packet_FSM_State fsm_state = IN_PROGRESS;
 };
 
-struct packet_t {
+struct Packet {
     // one byte values
-    uint8_t payload_index;
     uint8_t start;
     uint8_t message_type;
     uint8_t payload_length;
     uint8_t payload_bytes[16] = {}; // array of 16 one byte values
+    uint8_t payload_index;
+
     packet_state state;
-    Packet_FSM_State fsm_state;
 
-    Packet_Result packet_result;
-
-    packet_t();
+    Packet();
 };
 
-std::vector<uint8_t> serialization(packet_t &packet);
-packet_t deserialization(std::vector<uint8_t> &serialized);
-Packet_Result stream_packet(uint8_t &sent_byte, packet_t &packet);
+std::vector<uint8_t> serialization(Packet &packet);
+Packet deserialization(std::vector<uint8_t> &serialized);
+packet_result stream_packet(uint8_t &sent_byte, Packet &packet);
 
-void print_packet(packet_t &packet);
+void print_packet(Packet &packet);
 
 #endif //DISTRIBUTEDAVIONICS_PACKET_H

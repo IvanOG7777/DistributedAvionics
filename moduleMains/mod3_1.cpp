@@ -6,49 +6,53 @@
 #include "../include/packet.h"
 
 int main() {
-    packet_t packet;
-    packet.start = 0xAA;
-    packet.message_type = 0x01;
-    packet.payload_length = 0x03;
-    packet.payload_bytes[0] = (0x50);
-    packet.payload_bytes[1] = (0x40);
-    packet.payload_bytes[2] = (0x30);
 
-    print_packet(packet);
-
-    auto serialized = serialization(packet);
-
-    auto new_packet = deserialization(serialized);
-    std:: cout << std:: endl;
-
-    print_packet(new_packet);
-    std:: cout << std:: endl;
-
-    packet_t p;
+    Packet packet;
     std:: vector<uint8_t> bytes;
 
-    uint8_t start = 0xAA;
-    uint8_t message = 0x02;
-    uint8_t length = 0x00;
-    uint8_t payload1 = 0x55;
+    uint8_t byte1 = 0xAA;
+    uint8_t byte2 = 0x02;
+    uint8_t byte3 = 0x01;
+    uint8_t byte4 = 0x63;
+    uint8_t byte5 = 0xAA;
+    uint8_t byte6 = 0x04;
+    uint8_t byte7 = 0x02;
+    uint8_t byte8 = 0x14;
+    uint8_t byte9 = 0x1E;
 
-    bytes.emplace_back(start);
-    bytes.emplace_back(message);
-    bytes.emplace_back(length);
-    bytes.emplace_back(payload1);
+
+    bytes.emplace_back(byte1);
+    bytes.emplace_back(byte2);
+    bytes.emplace_back(byte3);
+    bytes.emplace_back(byte4);
+    bytes.emplace_back(byte5);
+    bytes.emplace_back(byte6);
+    bytes.emplace_back(byte7);
+    bytes.emplace_back(byte8);
+    bytes.emplace_back(byte9);
 
     for (auto &byte : bytes) {
-        auto packet_result = stream_packet(byte, p);
-        std:: cout << "Packet state: " << packet_result.state << std:: endl;
+        auto packet_result = stream_packet(byte, packet);
         std:: cout << "Packet FSM state: " << packet_result.fsm_state << std:: endl;
-        std:: cout << "Packet start: " << (int)p.start << std:: endl;
-        std:: cout << "Packet message: " << (int)p.message_type << std:: endl;
-        std:: cout << "Packet length: " << (int)p.payload_length << std:: endl;
+        std:: cout << "Packet start: " << (int)packet.start << std:: endl;
+        std:: cout << "Packet message: " << (int)packet.message_type << std:: endl;
+        std:: cout << "Packet length: " << (int)packet.payload_length << std:: endl;
         std:: cout << "Packet payload: ";
-        for (int i = 0; i < p.payload_length; i++) {
-            std:: cout << (int)p.payload_bytes[i] << " ";
+        for (int i = 0; i < packet.payload_length; i++) {
+            std:: cout << (int)packet.payload_bytes[i] << " ";
         }
         std:: cout << std:: endl;
+        std:: cout << std:: endl;
+
+        if (packet_result.fsm_state == COMPLETE) {
+            std:: cout << "Packet complete" << std:: endl;
+        }
+
+        if (packet_result.fsm_state == INVALID) {
+            std:: cout << "Error packet state: " << packet.state << std:: endl;
+            std:: cout << "Error byte is: " << (int)byte << std:: endl;
+            std:: cout << std:: endl;
+        }
         std:: cout << std:: endl;
     }
 

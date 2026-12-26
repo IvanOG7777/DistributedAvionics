@@ -6,17 +6,15 @@
 
 #include <cassert>
 
-packet_t::packet_t() {
+Packet::Packet() {
     payload_index = 0;
     start = 0xAA;
     message_type = 0x00;
     payload_length = 0x00;
     state = WAIT_START;
-    fsm_state = IN_PROGRESS;
-    packet_result = {};
 }
 
-std::vector<uint8_t> serialization(packet_t &packet) {
+std::vector<uint8_t> serialization(Packet &packet) {
     if (packet.start != 0xAA) {
         std:: cerr << "Invalid start byte" << std:: endl;
         exit(EXIT_FAILURE);
@@ -46,29 +44,38 @@ std::vector<uint8_t> serialization(packet_t &packet) {
     return serialized;
 }
 
-packet_t deserialization(std::vector<uint8_t> &serialized) {
+Packet deserialization(std::vector<uint8_t> &serialized) {
 
+    // checks if valid header bytes
     if (serialized.size() < 3) {
         std:: cout << "Not enough bytes in header" << std:: endl;
         exit(EXIT_FAILURE);
     }
 
+    // checks if first value is correct start byte
     if (serialized[0] != 0xAA) {
         std:: cerr << "Serialized starting byte isn't 0xAA" << std:: endl;
         exit(EXIT_FAILURE);
     }
 
+    // checks if correct message byte
     if (serialized[1] < 0x01 || serialized[1] > 0x05) {
         std:: cerr << "Serialized message byte byte is too small or too big" << std:: endl;
         exit(EXIT_FAILURE);
     }
 
+    // checks if length byte is less than 16;
     if (serialized[2] > 0x10) {
         std:: cerr << "Payload length byte is too big" << std:: endl;
         exit(EXIT_FAILURE);
     }
 
-    packet_t reconstructed;
+    if (serialized.size() != 3 + serialized[2]) {
+        std:: cerr << "Packet length and payload values dont match" << std:: endl;
+        exit(EXIT_FAILURE);
+    }
+
+    Packet reconstructed;
     reconstructed.start = serialized[0];
     reconstructed.message_type = serialized[1];
     reconstructed.payload_length = serialized[2];
@@ -82,68 +89,84 @@ packet_t deserialization(std::vector<uint8_t> &serialized) {
     return reconstructed;
 }
 
-Packet_Result stream_packet(uint8_t &sent_byte, packet_t &packet) {
+packet_result stream_packet(uint8_t &sent_byte, Packet &packet) {
+    packet_result result{};
 
-    if (packet.packet_result.fsm_state == IN_PROGRESS) {
-        switch (packet.packet_result.state) {
-            case WAIT_START:
-                if (sent_byte != 0xAA) {
-                    packet.packet_result.state = WAIT_START;
-                    packet.packet_result.fsm_state = INVALID;
-                    return packet.packet_result;
-                }
-                packet.start = sent_byte;
-                packet.packet_result.state = READ_TYPE;
-                break;
-            case READ_TYPE:
-                if (sent_byte < 0x01 || sent_byte > 0x05) {
-                    packet.packet_result.state = WAIT_START;
-                    packet.packet_result.fsm_state = INVALID;
-                    return packet.packet_result;
-                }
-                packet.message_type = sent_byte;
-                packet.packet_result.state = READ_LENGTH;
-                packet.packet_result.state = READ_LENGTH;
-                break;
-            case READ_LENGTH:
-                if (sent_byte > 0x10) {
-                    packet.packet_result.state = WAIT_START;
-                    packet.packet_result.fsm_state = INVALID;
-                    return packet.packet_result;
-                }
-                if (sent_byte == 0x00) {
-                    packet.packet_result.state = PACKET_COMPLETE;
-                    packet.packet_result.fsm_state = COMPLETE;
-                    return packet.packet_result;
-                }
-                packet.payload_length = sent_byte;
-                packet.packet_result.state = READ_PAYLOAD;
-                break;
-            case READ_PAYLOAD:
-                if (packet.payload_index > 15) {
-                    packet.packet_result.state = PACKET_ERROR;
-                    packet.packet_result.fsm_state = FSM_ERROR;
-                    return packet.packet_result;
-                }
-                packet.payload_bytes[packet.payload_index++] = sent_byte;
-
-                if (packet.payload_index >= packet.payload_length) {
-                    packet.packet_result.fsm_state = COMPLETE;
-                    packet.packet_result.state = PACKET_COMPLETE;
-                    packet.packet_result.state = PACKET_COMPLETE;
-                    return packet.packet_result;
-                }
-                break;
-            default:
-                packet.packet_result.state = PACKET_ERROR;
-                packet.packet_result.fsm_state = FSM_ERROR;
-        }
+    if (packet.state == PACKET_COMPLETE) {
+        packet.payload_index = 0;
+        packet.start = 0xAA;
+        packet.message_type = 0x00;
+        packet.payload_length = 0x00;
+        packet.state = WAIT_START;
     }
 
-    return packet.packet_result;
+        switch (packet.state) {
+            case WAIT_START:
+                if (sent_byte != 0xAA) {
+                    result.fsm_state = INVALID; // send out invalid
+                    packet.state = WAIT_START; // reset
+                    break;
+                }
+
+                packet.start = sent_byte;
+                packet.state = READ_TYPE;
+                break;
+
+            case READ_TYPE:
+
+                if (sent_byte < 0x01 || sent_byte > 0x05) {
+                    result.fsm_state = INVALID; // send out invalid
+                    packet.state = WAIT_START; // reset
+                    break;
+                }
+
+                packet.message_type = sent_byte;
+                packet.state = READ_LENGTH;
+
+                break;
+
+            case READ_LENGTH:
+                if (sent_byte > 0x10) {
+                    result.fsm_state = INVALID;
+                    packet.state = WAIT_START;
+                    break;
+                }
+
+                // 0 byte length for a packet
+                if (sent_byte == 0x00) {
+                    packet.payload_length = sent_byte;
+                    result.fsm_state = COMPLETE;
+                    packet.state = PACKET_COMPLETE;
+                    break;
+                }
+
+                // non 0 length
+                packet.payload_length = sent_byte;
+                packet.state = READ_PAYLOAD;
+                break;
+
+            case READ_PAYLOAD:
+                if (packet.payload_index < packet.payload_length) {
+                    packet.payload_bytes[packet.payload_index++] = sent_byte;
+                    if (packet.payload_index == packet.payload_length) {
+                        result.fsm_state = COMPLETE;
+                        packet.state = PACKET_COMPLETE;
+                        break;
+                    }
+                } else {
+                    result.fsm_state = INVALID;
+                    packet.state = WAIT_START;
+                    packet.payload_index = 0;
+                }
+                break;
+            default: result.fsm_state = FSM_ERROR;
+        }
+
+
+    return result;
 }
 
-void print_packet(packet_t &packet) {
+void print_packet(Packet &packet) {
     std:: cout << "Start byte: " << (int)packet.start << std:: endl;
     std:: cout << "Message byte: " << (int)packet.message_type << std::endl;
     std:: cout << "Payload length: " << (int)packet.payload_length << std:: endl;
