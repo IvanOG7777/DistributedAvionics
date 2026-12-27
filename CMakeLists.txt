@@ -44,3 +44,14 @@ add_executable(mod3_1
 
         moduleMains/mod3_1.cpp
 )
+
+add_executable(mod3_2
+
+        include/checksum.h
+        include/byte_utils.h
+
+        src/checksum.cpp
+        src/byte_utils.cpp
+
+        moduleMains/mod3_2.cpp
+)
