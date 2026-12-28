@@ -10,6 +10,11 @@ int main() {
     auto vector16_result = big_endian_2(0x1234);
     auto u16_result = decode_to_uint16(vector16_result);
     auto vector32_result = big_endian_4(0x12345678);
+    auto u32_result = decode_to_uint32(vector32_result);
+
+    std:: vector<uint8_t> bytes1 = {0x01, 0x02, 0xFF, 0xFF};
+    auto checksum_add = checksum_additive(bytes1);
+    auto checksum_XORed = checksum_XOR(bytes1);
 
     for (auto &byte : vector16_result) {
         std:: cout << (int)byte << " ";
@@ -19,5 +24,11 @@ int main() {
     for (auto &byte : vector32_result) {
         std:: cout << (int)byte << " ";
     }
+    std:: cout << std:: endl;
+
+    std:: cout << "Reconstructed: " << (long long)u32_result << std:: endl;
+
+    std:: cout << "Checksum: " << (int)checksum_add << std:: endl;
+    std:: cout << "Checksum: " << (int)checksum_XORed << std:: endl;
     return 0;
 }

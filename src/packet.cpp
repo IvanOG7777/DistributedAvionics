@@ -7,10 +7,11 @@
 #include <cassert>
 
 Packet::Packet() {
-    payload_index = 0;
     start = 0xAA;
     message_type = 0x00;
     payload_length = 0x00;
+    payload_index = 0;
+    checksum_value = 0x00;
     state = WAIT_START;
 }
 

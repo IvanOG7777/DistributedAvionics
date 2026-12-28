@@ -44,6 +44,7 @@ struct Packet {
     uint8_t payload_length;
     uint8_t payload_bytes[16] = {}; // array of 16 one byte values
     uint8_t payload_index;
+    uint8_t checksum_value;
 
     packet_state state;
 

@@ -14,4 +14,7 @@ uint16_t decode_to_uint16(std:: vector<uint8_t> bytes);
 std:: vector<uint8_t>big_endian_4(uint32_t passed_byte);
 uint32_t decode_to_uint32(std:: vector<uint8_t> bytes);
 
+uint8_t checksum_additive(std::vector<uint8_t> bytes);
+uint8_t checksum_XOR(std::vector<uint8_t> bytes);
+
 #endif //DISTRIBUTEDAVIONICS_BYTE_UTILS_H

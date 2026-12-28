@@ -32,15 +32,52 @@ uint16_t decode_to_uint16(std:: vector<uint8_t> bytes) {
 
 std:: vector<uint8_t>big_endian_4(uint32_t passed_byte) {
     std:: vector<uint8_t> bytes;
-    bytes.reserve(4);
+    bytes.resize(4);
 
+    int place_index = 3;
+    uint32_t copied_byte = passed_byte;
     for (int i = 0; i < 4; i++) {
         uint8_t byte = 0x00;
-        byte = passed_byte & 0xFF000000;
-        passed_byte = passed_byte << 8;
-        bytes.emplace_back(byte);
+        byte = copied_byte & 0X000000FF;
+        copied_byte = copied_byte >> 8;
+        bytes[place_index] = (byte);
+        place_index--;
     }
 
     return bytes;
 }
-uint32_t decode_to_uint32(std:: vector<uint8_t> bytes);
+uint32_t decode_to_uint32(std:: vector<uint8_t> bytes) {
+    if (bytes.size() != 4) {
+        return 0x00000000;
+    }
+
+    uint32_t result = 0x00000000;
+
+    for (int i = 0; i < 3; i++) {
+        result |= bytes[i];
+        result = result << 8;
+    }
+
+    result |= bytes[3];
+
+    return result;
+}
+
+uint8_t checksum_additive(std::vector<uint8_t> bytes) {
+    uint8_t result = 0x00;
+    for (int i = 0; i < bytes.size(); i++) {
+        result += bytes[i];
+    }
+
+    return result;
+}
+
+uint8_t checksum_XOR(std::vector<uint8_t> bytes) {
+    uint8_t result = 0x00;
+
+    for (auto byte : bytes) {
+        result ^= byte;
+    }
+
+    return result;
+}
