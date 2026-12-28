@@ -17,4 +17,6 @@ uint32_t decode_to_uint32(std:: vector<uint8_t> bytes);
 uint8_t checksum_additive(std::vector<uint8_t> bytes);
 uint8_t checksum_XOR(std::vector<uint8_t> bytes);
 
+uint8_t crc_8(std:: vector<uint8_t>);
+
 #endif //DISTRIBUTEDAVIONICS_BYTE_UTILS_H

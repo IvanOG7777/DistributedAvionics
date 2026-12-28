@@ -24,6 +24,7 @@ enum packet_state {
     READ_LENGTH,
     READ_PAYLOAD,
     PACKET_COMPLETE,
+    CHECK_SUM,
 };
 
 enum packet_FSM_State {

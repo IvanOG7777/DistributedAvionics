@@ -3,6 +3,7 @@
 //
 
 #include "../include/packet.h"
+#include "../include/byte_utils.h"
 
 #include <cassert>
 
@@ -33,7 +34,7 @@ std::vector<uint8_t> serialization(Packet &packet) {
 
     std::vector<uint8_t> serialized;
 
-    serialized.reserve(packet.payload_length + 3);
+    serialized.reserve(packet.payload_length + 4);
     serialized.emplace_back(packet.start);
     serialized.emplace_back(packet.message_type);
     serialized.emplace_back(packet.payload_length);
@@ -41,6 +42,9 @@ std::vector<uint8_t> serialization(Packet &packet) {
     for (int i = 0; i < packet.payload_length; i++) {
         serialized.emplace_back(packet.payload_bytes[i]);
     }
+
+    auto checksum = checksum_additive(serialized);
+    serialized.emplace_back(checksum);
 
     return serialized;
 }
@@ -136,8 +140,8 @@ packet_result stream_packet(uint8_t &sent_byte, Packet &packet) {
                 // 0 byte length for a packet
                 if (sent_byte == 0x00) {
                     packet.payload_length = sent_byte;
-                    result.fsm_state = COMPLETE;
-                    packet.state = PACKET_COMPLETE;
+                    result.fsm_state = IN_PROGRESS;
+                    packet.state = CHECK_SUM;
                     break;
                 }
 
@@ -150,8 +154,8 @@ packet_result stream_packet(uint8_t &sent_byte, Packet &packet) {
                 if (packet.payload_index < packet.payload_length) {
                     packet.payload_bytes[packet.payload_index++] = sent_byte;
                     if (packet.payload_index == packet.payload_length) {
-                        result.fsm_state = COMPLETE;
-                        packet.state = PACKET_COMPLETE;
+                        result.fsm_state = IN_PROGRESS;
+                        packet.state = CHECK_SUM;
                         break;
                     }
                 } else {
@@ -160,7 +164,26 @@ packet_result stream_packet(uint8_t &sent_byte, Packet &packet) {
                     packet.payload_index = 0;
                 }
                 break;
-            default: result.fsm_state = FSM_ERROR;
+        case CHECK_SUM:
+                std::vector<uint8_t> current_bytes;
+                current_bytes.reserve(3 + packet.payload_length);
+                current_bytes.emplace_back(packet.start);
+                current_bytes.emplace_back(packet.message_type);
+                current_bytes.emplace_back(packet.payload_length);
+                for (int i = 0; i < packet.payload_length; i++) {
+                    current_bytes.emplace_back(packet.payload_bytes[i]);
+                }
+                auto checksum = checksum_additive(current_bytes);
+                if (checksum != sent_byte) {
+                    result.fsm_state = INVALID;
+                    packet.state = WAIT_START;
+                    break;
+                }
+                packet.checksum_value = checksum;
+                result.fsm_state = COMPLETE;
+                packet.state = PACKET_COMPLETE;
+                break;
+            // default: result.fsm_state = FSM_ERROR;
         }
 
 

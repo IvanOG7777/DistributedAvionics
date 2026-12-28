@@ -42,6 +42,9 @@ add_executable(mod3_1
         include/packet.h
         src/packet.cpp
 
+        include/byte_utils.h
+        src/byte_utils.cpp
+
         moduleMains/mod3_1.cpp
 )
 

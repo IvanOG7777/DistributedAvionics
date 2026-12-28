@@ -65,7 +65,7 @@ uint32_t decode_to_uint32(std:: vector<uint8_t> bytes) {
 
 uint8_t checksum_additive(std::vector<uint8_t> bytes) {
     uint8_t result = 0x00;
-    for (int i = 0; i < bytes.size(); i++) {
+    for (int i = 1; i < bytes.size(); i++) {
         result += bytes[i];
     }
 
@@ -75,9 +75,15 @@ uint8_t checksum_additive(std::vector<uint8_t> bytes) {
 uint8_t checksum_XOR(std::vector<uint8_t> bytes) {
     uint8_t result = 0x00;
 
-    for (auto byte : bytes) {
-        result ^= byte;
+    for (int i = 1; i < bytes.size(); i++) {
+        result ^= bytes[i];
     }
+
+    return result;
+}
+
+uint8_t crc_8(std:: vector<uint8_t>) {
+    uint8_t result = 0x00;
 
     return result;
 }
