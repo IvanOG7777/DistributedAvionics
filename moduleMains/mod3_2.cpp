@@ -4,7 +4,6 @@
 
 #include <iostream>
 #include "../include/byte_utils.h"
-#include "../include/checksum.h"
 
 int main() {
     auto vector16_result = big_endian_2(0x1234);
@@ -31,14 +30,5 @@ int main() {
     std:: cout << "Checksum: " << (int)checksum_add << std:: endl;
     std:: cout << "Checksum: " << (int)checksum_XORed << std:: endl;
 
-
-    std:: vector<uint8_t> values;
-    values.emplace_back(0xAA);
-    values.emplace_back(0x01);
-    values.emplace_back(0x02);
-    values.emplace_back(0x50);
-    values.emplace_back(0x40);
-    auto crc_value = crc_8(values);
-    std:: cout << "Final crc value with 0x01 is: " << (int)crc_value << std:: endl;
     return 0;
 }

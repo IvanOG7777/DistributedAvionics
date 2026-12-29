@@ -4,6 +4,12 @@ project(DistributedAvionics)
 
 set(CMAKE_CXX_STANDARD 23)
 
+if(MSVC)
+    add_compile_options(/W4 /permissive-)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
 add_executable(main
         include/clock.h
 
@@ -50,10 +56,8 @@ add_executable(mod3_1
 
 add_executable(mod3_2
 
-        include/checksum.h
         include/byte_utils.h
 
-        src/checksum.cpp
         src/byte_utils.cpp
 
         moduleMains/mod3_2.cpp

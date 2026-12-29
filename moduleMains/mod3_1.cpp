@@ -8,18 +8,30 @@
 int main() {
 
     Packet packet;
+    packet.start = 0xAA;
+    packet.message_type = 0x05;
+    packet.payload_length = 0x00;
+    // packet.payload_bytes[0] = 0x55;
+
+    auto result = serialization(packet);
+    for (auto byte : result) {
+        std:: cout << (int)byte << " ";
+    }
+    std:: cout << std:: endl;
+
     std:: vector<uint8_t> bytes;
 
-    uint8_t byte1 = 0xAA;
-    uint8_t byte2 = 0x05;
-    uint8_t byte3 = 0x00;
-    uint8_t byte4 = 0x05;
 
-    uint8_t byte5 = 0xAA;
-    uint8_t byte6 = 0x03;
-    uint8_t byte7 = 0x01;
-    uint8_t byte8 = 0x55;
-    uint8_t byte9 = 0x59;
+    uint8_t byte1 = 0xAA;
+    uint8_t byte2 = 0x03;
+    uint8_t byte3 = 0x01;
+    uint8_t byte4 = 0x055;
+
+    uint8_t byte5 = 0x04;
+    uint8_t byte6 = 0xAA;
+    uint8_t byte7 = 0x05;
+    uint8_t byte8 = 0x00;
+    uint8_t byte9 = 0x41;
     // uint8_t checksum2 = 0x38;
 
 
@@ -57,12 +69,6 @@ int main() {
         }
         std:: cout << std:: endl;
     }
-
-    auto result = serialization(packet);
-    for (auto byte : result) {
-        std:: cout << (int)byte << " ";
-    }
-    std:: cout << std:: endl;
 
     return 0;
 }

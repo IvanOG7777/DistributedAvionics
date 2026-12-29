@@ -2,7 +2,6 @@
 // Created by elder on 12/26/2026.
 //
 
-#include <iostream>
 #include "../include/byte_utils.h"
 
 std::vector<uint8_t> big_endian_2(uint16_t passed_byte) {
@@ -66,8 +65,8 @@ uint32_t decode_to_uint32(std:: vector<uint8_t> const &bytes) {
 
 uint8_t checksum_additive(std::vector<uint8_t> const &bytes) {
     uint8_t result = 0x00;
-    for (int i = 0; i < bytes.size(); i++) {
-        result += bytes[i];
+    for (const unsigned char byte : bytes) {
+        result += byte;
     }
 
     return result;
@@ -76,30 +75,28 @@ uint8_t checksum_additive(std::vector<uint8_t> const &bytes) {
 uint8_t checksum_XOR(std::vector<uint8_t> const &bytes) {
     uint8_t result = 0x00;
 
-    for (int i = 0; i < bytes.size(); i++) {
-        result ^= bytes[i];
+    for (const unsigned char byte : bytes) {
+        result ^= byte;
     }
 
     return result;
 }
 
 uint8_t crc_8(std:: vector<uint8_t> const &bytes) {
-    uint8_t polynomial = 0x07;
     uint8_t result = 0x00;
 
-    for (size_t i = 1; i < bytes.size();  i++) {
-        result ^= bytes[i];
+    for (unsigned char byte : bytes) {
+        result ^= byte;
 
         for (int j = 0; j < 8; j++) {
             if ((result & 0x80) == 0x80) {
+                uint8_t polynomial = 0x07;
                 result = result << 1;
                 result ^= polynomial;
-                std:: cout << "Result: " << (int)result << std:: endl;
                 continue;
             }
 
             result = result << 1;
-            std:: cout << "Result: " << (int)result << std:: endl;
         }
     }
 
