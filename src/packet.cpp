@@ -166,19 +166,20 @@ packet_result stream_packet(uint8_t &sent_byte, Packet &packet) {
                 break;
         case CHECK_SUM:
                 std::vector<uint8_t> current_bytes;
+
+                // reserve vector size and add header bytes
                 current_bytes.reserve(3 + packet.payload_length);
                 current_bytes.emplace_back(packet.start);
                 current_bytes.emplace_back(packet.message_type);
                 current_bytes.emplace_back(packet.payload_length);
+
+                // add the payload bytes to vector
                 for (int i = 0; i < packet.payload_length; i++) {
                     current_bytes.emplace_back(packet.payload_bytes[i]);
                 }
-                auto checksum = checksum_additive(current_bytes);
-                if (checksum != sent_byte) {
-                    result.fsm_state = INVALID;
-                    packet.state = WAIT_START;
-                    break;
-                }
+
+                uint8_t checksum = crc_8(current_bytes);
+
                 packet.checksum_value = checksum;
                 result.fsm_state = COMPLETE;
                 packet.state = PACKET_COMPLETE;

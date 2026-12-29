@@ -9,14 +9,14 @@
 #include <vector>
 
 std:: vector<uint8_t>big_endian_2(uint16_t passed_byte);
-uint16_t decode_to_uint16(std:: vector<uint8_t> bytes);
+uint16_t decode_to_uint16(std:: vector<uint8_t> const &bytes);
 
 std:: vector<uint8_t>big_endian_4(uint32_t passed_byte);
-uint32_t decode_to_uint32(std:: vector<uint8_t> bytes);
+uint32_t decode_to_uint32(std:: vector<uint8_t> const &bytes);
 
-uint8_t checksum_additive(std::vector<uint8_t> bytes);
-uint8_t checksum_XOR(std::vector<uint8_t> bytes);
+uint8_t checksum_additive(std::vector<uint8_t> const &bytes);
+uint8_t checksum_XOR(std::vector<uint8_t> const &bytes);
 
-uint8_t crc_8(std:: vector<uint8_t>);
+uint8_t crc_8(std:: vector<uint8_t> const &bytes);
 
 #endif //DISTRIBUTEDAVIONICS_BYTE_UTILS_H
