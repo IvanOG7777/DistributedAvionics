@@ -4,11 +4,11 @@ project(DistributedAvionics)
 
 set(CMAKE_CXX_STANDARD 23)
 
-if(MSVC)
-    add_compile_options(/W4 /permissive-)
-else()
-    add_compile_options(-Wall -Wextra -Wpedantic)
-endif()
+#if(MSVC)
+#    add_compile_options(/W4 /permissive-)
+#else()
+#    add_compile_options(-Wall -Wextra -Wpedantic)
+#endif()
 
 add_executable(main
         include/clock.h
@@ -61,4 +61,18 @@ add_executable(mod3_2
         src/byte_utils.cpp
 
         moduleMains/mod3_2.cpp
+)
+
+add_executable(mod3_3
+        include/virtual_uart.h
+        include/packet.h
+        include/byte_utils.h
+        include/ring_buffer.h
+
+        src/virtual_uart.cpp
+        src/packet.cpp
+        src/byte_utils.cpp
+        src/ring_buffer.cpp
+
+        moduleMains/mod3_3.cpp
 )
