@@ -7,12 +7,34 @@
 
 #include <chrono>
 #include "packet.h"
+#include "ring_buffer.h"
 
 using precise_microseconds = std::chrono::duration<double, std::micro>;
 
 precise_microseconds time_per_bit(double baud_rate);
 precise_microseconds time_per_byte(double baud_rate);
 precise_microseconds time_per_packet(double baud_rate, Packet &packet);
+double byte_throughput(double baud_rate);
+
+class VirtualUART {
+private:
+    bool currently_transmitting;
+    double baud_rate;
+
+    RingBuffer TX;
+    RingBuffer RX;
+
+    precise_microseconds transmission_duration{};
+    precise_microseconds next_completion_time{};
+
+public:
+    VirtualUART();
+
+    bool write_byte(uint8_t byte, std:: chrono::microseconds current_time);
+    bool read_byte(uint8_t &byte);
+    int available();
+    void update(std:: chrono::microseconds current_time);
+};
 
 
 #endif //DISTRIBUTEDAVIONICS_VIRTUAL_UART_H

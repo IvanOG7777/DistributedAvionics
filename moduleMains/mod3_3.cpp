@@ -27,12 +27,46 @@ int main() {
 
     auto one_byte_packet_time = time_per_byte(115200);
     auto five_byte_packet_time = time_per_packet(115200, five_byte_packet);
-    // auto twenty_byte_packet_time = time_per_packet(10000, twenty_byte_packet);
+    auto twenty_byte_packet_time = time_per_packet(115200, twenty_byte_packet);
 
     std:: cout << one_byte_packet_time << std:: endl;
     std:: cout << five_byte_packet_time << std:: endl;
+    std:: cout << twenty_byte_packet_time << std:: endl;
     std:: cout << std:: endl;
-    
+
+    RingBuffer buffer;
+    uint8_t return_byte = 0x00;
+
+    if (buffer.pop(return_byte)) {
+        std:: cout << (int)return_byte << std:: endl;
+    } else {
+        std:: cout << "Buffer is empty" << std:: endl;
+    }
+
+    buffer.push(0x01);
+    buffer.push(0x02);
+    buffer.push(0x03);
+    buffer.push(0x04);
+    buffer.push(0x05);
+    buffer.push(0x06);
+    buffer.push(0x07);
+    buffer.push(0x08);
+    if (!buffer.push(0x09)) {
+        std:: cout << "Buffer is full" << std:: endl;
+    }
+
+    if (buffer.pop(return_byte)) {
+        std:: cout << (int)return_byte << std:: endl;
+    } else {
+        std:: cout << "Buffer is empty" << std:: endl;
+    }
+    if (!buffer.push(0x09)) {
+        std:: cout << "Buffer is full" << std:: endl;
+    }
+
+    std:: cout << "Is buffer empty: " << (buffer.is_empty() ? "True" : "False") << std:: endl;
+    std:: cout << "Is buffer full: " << (buffer.is_full() ? "True" : "False") << std:: endl;
+    std:: cout << "Peeked value: " << (int)buffer.peek(return_byte) << std:: endl;
 
     return 0;
 }

@@ -13,38 +13,41 @@ RingBuffer::RingBuffer() {
 }
 
 
-void RingBuffer::push(uint8_t byte) {
+bool RingBuffer::push(uint8_t byte) {
     if (count == buffer_size) {
-        std:: cout << "Buffer full" << std:: endl;
-        return;
+        return false;
     }
 
 
     buffer[head] = byte;
     head = (head + 1) % buffer_size;
     count++;
+
+    return true;
 }
 
-uint8_t RingBuffer::pop() {
+bool RingBuffer::pop(uint8_t &byte) {
     if (count == 0) {
-        std:: cout << "Buffer is empty" << std:: endl;
-        return -1;
+        return false;
     }
 
     auto value = buffer[tail];
     tail = (tail + 1) % buffer_size;
     count--;
+    byte = value;
 
-    return value;
+    return true;
 }
 
-uint8_t RingBuffer::peek() {
+bool RingBuffer::peek(uint8_t &byte) {
     if (count == 0) {
-        std:: cout << "Buffer is empty" << std:: endl;
-        return -1;
+        return false;
     }
 
-    return buffer[tail];
+    auto value = buffer[tail];
+    byte = value;
+
+    return true;
 }
 
 bool RingBuffer::is_empty() const {
@@ -56,11 +59,11 @@ bool RingBuffer::is_full() const {
 }
 
 int RingBuffer::size() const {
-    return buffer_size;
+    return buffer_size - count;
 }
 
 int RingBuffer::capacity() const {
-    return buffer_size - count;
+    return buffer_size;
 }
 
 void RingBuffer::clear() {

@@ -12,15 +12,15 @@ private:
     int tail;
     int count;
     int buffer_size;
-    uint8_t buffer[8]{};
+    uint8_t buffer[32]{};
 
 public:
 
     RingBuffer();
 
-    void push(uint8_t byte);
-    uint8_t pop();
-    uint8_t peek();
+    bool push(uint8_t byte);
+    bool pop(uint8_t &byte);
+    bool peek(uint8_t &byte);
     bool is_empty() const;
     bool is_full() const;
     int size() const;
