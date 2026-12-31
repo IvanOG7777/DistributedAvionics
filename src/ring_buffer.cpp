@@ -9,7 +9,6 @@ RingBuffer::RingBuffer() {
     head = 0;
     tail = 0;
     count = 0;
-    buffer_size = 8;
 }
 
 
@@ -59,7 +58,7 @@ bool RingBuffer::is_full() const {
 }
 
 int RingBuffer::size() const {
-    return buffer_size - count;
+    return count;
 }
 
 int RingBuffer::capacity() const {
@@ -70,11 +69,4 @@ void RingBuffer::clear() {
     head = 0;
     tail = 0;
     count = 0;
-}
-
-void RingBuffer::print_buffer() {
-    for (int i = 0; i < count; i++) {
-        std:: cout << (int)buffer[i] << " ";
-    }
-    std:: cout << std:: endl;
 }

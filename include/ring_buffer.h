@@ -8,11 +8,11 @@
 
 class RingBuffer {
 private:
+    static constexpr int buffer_size = 32;
     int head;
     int tail;
     int count;
-    int buffer_size;
-    uint8_t buffer[32]{};
+    uint8_t buffer[buffer_size]{};
 
 public:
 
@@ -26,8 +26,6 @@ public:
     int size() const;
     int capacity() const;
     void clear();
-
-    void print_buffer();
 };
 
 #endif //DISTRIBUTEDAVIONICS_VIRTUAL_BUFFER_H

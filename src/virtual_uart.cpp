@@ -58,6 +58,7 @@ VirtualUART::VirtualUART() {
 }
 
 bool VirtualUART::write_byte(uint8_t byte, std::chrono::microseconds current_time) {
+    update(current_time);
     // "signal" UART that we are transmitting
     if (currently_transmitting == false) {
         if (!TX.push(byte)) return false; // if buffer full return early
@@ -86,12 +87,20 @@ void VirtualUART::update(std::chrono::microseconds current_time) {
     if (currently_transmitting == false) return;
 
     uint8_t result_byte;
-    while (current_time >= next_completion_time) {
-        if (!TX.pop(result_byte)) {
-            currently_transmitting = false;
+    while (current_time >= next_completion_time && currently_transmitting == true) {
+
+        // if successful pop from TX
+        if (TX.pop(result_byte)) {
+            // Try to push into RX buffer
+            if (!RX.push(result_byte)) {
+                //RX is full do nothing
+            }
+        }
+
+        if (TX.is_empty()) {
+            currently_transmitting = false; // stop transmitting
             return;
         }
-        if (!RX.push(result_byte)) return;
 
         next_completion_time += transmission_duration;
     }
