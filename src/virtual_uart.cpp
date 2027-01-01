@@ -105,3 +105,12 @@ void VirtualUART::update(std::chrono::microseconds current_time) {
         next_completion_time += transmission_duration;
     }
 }
+
+void VirtualUART::print_buffer(const char *buffer_type) {
+    if (strcmp(buffer_type, "TX") == 0) {
+        TX.print_buffer();
+    }
+    if (strcmp(buffer_type, "RX") == 0) {
+        RX.print_buffer();
+    }
+}

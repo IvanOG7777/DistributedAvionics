@@ -26,6 +26,8 @@ public:
     int size() const;
     int capacity() const;
     void clear();
+
+    void print_buffer();
 };
 
 #endif //DISTRIBUTEDAVIONICS_VIRTUAL_BUFFER_H

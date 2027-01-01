@@ -34,6 +34,8 @@ public:
     bool read_byte(uint8_t &byte);
     int available();
     void update(std:: chrono::microseconds current_time);
+
+    void print_buffer(const char *buffer_type);
 };
 
 

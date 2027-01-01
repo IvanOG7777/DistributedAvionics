@@ -70,3 +70,10 @@ void RingBuffer::clear() {
     tail = 0;
     count = 0;
 }
+
+void RingBuffer::print_buffer() {
+    for (int i = 0; i < count; i++) {
+        std:: cout << (int)buffer[i] << " ";
+    }
+    std:: cout << std:: endl;
+}
