@@ -23,7 +23,7 @@ int main() {
 
     packet2.start = 0xAA;
     packet2.message_type = 0x05;
-    packet.payload_length = 0x00;
+    packet2.payload_length = 0x00;
     auto serialized2 = serialization(packet2);
     // serialized2.back() = 0x04;
     packet2.checksum_value = serialized2.back();
@@ -46,22 +46,22 @@ int main() {
     uint8_t return_byte;
     while (current_time <= std::chrono::microseconds(34000)) {
         virtual_uart.update(current_time);
-        // if (virtual_uart.read_byte(return_byte)) {
-        //     auto result = stream_packet(return_byte, streamed_packet);
-        //     if (result.fsm_state == COMPLETE) {
-        //         std:: cout << "Finished a packet at: " << current_time << std:: endl;
-        //         auto streamed_packet_result = serialization(streamed_packet);
-        //         std:: cout << "Streamed packet details: " << std:: endl;
-        //         for (auto &byte : streamed_packet_result) {
-        //             std:: cout << (int)byte << " ";
-        //         }
-        //         std:: cout << std:: endl;
-        //     }
-        //
-        //     if (result.fsm_state == INVALID) {
-        //         std:: cout << "A packet is corrupted" << std:: endl;
-        //     }
-        // }
+        if (virtual_uart.read_byte(return_byte)) {
+            auto result = stream_packet(return_byte, streamed_packet);
+            if (result.fsm_state == COMPLETE) {
+                std:: cout << "Finished a packet at: " << current_time << std:: endl;
+                auto streamed_packet_result = serialization(streamed_packet);
+                std:: cout << "Streamed packet details: " << std:: endl;
+                for (auto &byte : streamed_packet_result) {
+                    std:: cout << (int)byte << " ";
+                }
+                std:: cout << std:: endl;
+            }
+
+            if (result.fsm_state == INVALID) {
+                std:: cout << "A packet is corrupted" << std:: endl;
+            }
+        }
         current_time += std::chrono::microseconds(500);
     }
 
