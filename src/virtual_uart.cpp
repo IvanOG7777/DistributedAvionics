@@ -48,6 +48,12 @@ double byte_throughput(double baud_rate) {
 
 VirtualUART::VirtualUART() {
     currently_transmitting = false;
+    bytes_queued = 0;
+    bytes_transmitted = 0;
+    bytes_received = 0;
+    bytes_read = 0;
+    tx_overflow_count = 0;
+    rx_overflow_count = 0;
     baud_rate = 9600;
 
     TX = {};
