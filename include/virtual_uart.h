@@ -43,6 +43,7 @@ public:
     void update(std:: chrono::microseconds current_time);
 
     void print_buffer(const char *buffer_type);
+    void print_statistics();
 };
 
 
