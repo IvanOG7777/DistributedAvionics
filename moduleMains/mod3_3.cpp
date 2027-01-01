@@ -25,6 +25,7 @@ int main() {
     packet2.message_type = 0x05;
     packet.payload_length = 0x00;
     auto serialized2 = serialization(packet2);
+    serialized2.back() = 0x04;
     packet2.checksum_value = serialized2.back();
 
     // all bytes sent into tx at time 0;
@@ -50,6 +51,11 @@ int main() {
                 for (auto &byte : streamed_packet_result) {
                     std:: cout << (int)byte << " ";
                 }
+                std:: cout << std:: endl;
+            }
+
+            if (result.fsm_state == INVALID) {
+                std:: cout << "A packet is corrupted" << std:: endl;
             }
         }
         current_time += std::chrono::microseconds(500);
