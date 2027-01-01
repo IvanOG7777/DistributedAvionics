@@ -25,7 +25,7 @@ int main() {
     packet2.message_type = 0x05;
     packet.payload_length = 0x00;
     auto serialized2 = serialization(packet2);
-    serialized2.back() = 0x04;
+    // serialized2.back() = 0x04;
     packet2.checksum_value = serialized2.back();
 
     // all bytes sent into tx at time 0;
@@ -38,7 +38,7 @@ int main() {
         virtual_uart.write_byte(byte, std::chrono::microseconds(0));
     }
 
-    auto current_time = std::chrono::microseconds(0);
+    auto current_time = std::chrono::microseconds(3000);
     uint8_t return_byte;
     while (current_time <= std::chrono::microseconds(10000)) {
         virtual_uart.update(current_time);
